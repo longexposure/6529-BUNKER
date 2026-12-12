@@ -1,0 +1,1346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FREEDOM Protocol — Network bunker prototype</title>
+<style>
+:root{--green:#73ffb0;--green2:#18d982;--bg:#00150d;--line:rgba(105,255,177,.55)}
+*{box-sizing:border-box}body{margin:0;background:#050908;color:var(--green);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;display:grid;place-items:center;min-height:100vh;padding:18px}
+.shell{width:min(92vw,760px);position:relative;line-height:1}.scene{position:relative;width:100%;aspect-ratio:1122/1402;background:url('bunker.webp') center/100% 100% no-repeat;overflow:hidden}
+.screen{position:absolute;overflow:hidden;color:var(--green);background:#020302;border:none;box-shadow:inset 0 0 18px rgba(0,255,128,.04);padding:2.1%;text-shadow:0 0 7px rgba(70,255,150,.45)}
+.g1{left:32.2%;top:17.8%;width:36.4%;height:21.3%;clip-path:polygon(2% 0,98% 0,100% 94%,0 94%)}
+.g2{left:30.3%;top:43.2%;width:39.4%;height:16.2%;clip-path:polygon(2% 0,98% 0,100% 94%,0 94%);z-index:2;transition:box-shadow .22s}
+.g2.is-expanded{position:fixed;left:50%;top:50%;width:min(86vw,1100px);height:min(78vh,720px);transform:translate(-50%,-50%);z-index:1000;clip-path:none;padding:18px;background:rgba(0,5,3,.985);border:1px solid rgba(115,255,176,.85);box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 0 35px rgba(0,255,128,.35);overflow:visible}
+.g2.is-expanded .mapwrap{height:calc(100% - 48px)}
+.g2.is-expanded .heading{font-size:clamp(11px,1.3vw,16px);margin-bottom:12px}
+.g2.is-expanded .maplegend{font-size:11px}
+.g2.is-expanded .foot{font-size:10px}
+.g2 .heading{align-items:center}
+.g2 .mode-label{color:#b4ffd0;font-size:clamp(5px,.62vw,8px);letter-spacing:.08em}
+.g2 .mapwrap{height:calc(100% - 42px);position:relative}
+.g2 .world{width:100%;height:100%;position:absolute;inset:0}
+.g2 .map-controls{display:flex;gap:4px;align-items:center}
+.g2 .map-mode{font:inherit;font-size:clamp(5px,.58vw,8px);letter-spacing:.06em;color:#8effbd;background:#03150d;border:1px solid rgba(105,255,177,.35);padding:3px 5px;cursor:pointer}
+.g2 .map-mode.active{background:#0b4228;border-color:#73ffb0;color:#fff}
+.g2.is-expanded .map-mode{font-size:11px;padding:6px 10px}
+.g2 .mapwrap svg .country{fill:rgba(42,160,103,.13);stroke:rgba(115,255,176,.42);stroke-width:.55;vector-effect:non-scaling-stroke}
+.g2 .mapwrap svg .country:hover{fill:rgba(42,220,130,.22)}
+.g2 .unknown-cluster{fill:#ffd477;stroke:#fff0c4;filter:drop-shadow(0 0 4px #ffbd55)}
+.g2 .dot{cursor:pointer;filter:drop-shadow(0 0 4px #42ff9b);stroke:#baffd4;stroke-width:1;fill:#39f99a;opacity:.92;vector-effect:non-scaling-stroke}
+.g2 .dot:hover{fill:#fff;stroke:#fff;filter:drop-shadow(0 0 8px #fff)}
+.g2 .maplegend{position:absolute;bottom:2px;left:2px;font-size:clamp(5px,.62vw,7px);background:rgba(0,10,7,.88);padding:3px 5px}
+.g2 .tooltip{position:fixed;display:none;z-index:1100;min-width:170px;max-width:260px;padding:9px 11px;background:rgba(0,12,7,.98);border:1px solid var(--green);font-size:10px;line-height:1.5;box-shadow:0 0 16px #00a65c;pointer-events:none;color:#caffdf;text-shadow:none}
+.g2.is-expanded .tooltip{font-size:12px;max-width:300px}
+.g2 .map-status{font-size:clamp(5px,.58vw,7px);color:#b4ffd0}
+.g2 .validator-search{width:clamp(105px,18vw,190px);font:inherit;font-size:clamp(6px,.65vw,9px);letter-spacing:.03em;color:#d9ffea;background:#00140b;border:1px solid rgba(115,255,176,.48);padding:4px 7px;outline:none;min-width:0}
+.g2 .validator-search::placeholder{color:rgba(180,255,208,.58)}
+.g2 .validator-search:focus{border-color:var(--green);box-shadow:0 0 8px rgba(115,255,176,.28)}
+.g2.is-expanded .validator-search{width:min(28vw,250px);font-size:11px;padding:7px 9px}
+.g2 .search-status{font-size:clamp(5px,.58vw,8px);color:#b4ffd0;min-width:50px;text-align:right}
+.g2.is-expanded .search-status{font-size:10px}
+.g2 .dot.search-dim{opacity:.13;filter:none}
+.g2 .dot.search-match{fill:#e2ffed;stroke:#fff;filter:drop-shadow(0 0 10px #73ffb0);opacity:1;stroke-width:1.8}
+.g2 .search-focus-ring{fill:none;stroke:#d9ffea;stroke-width:1.8;filter:drop-shadow(0 0 7px #73ffb0);pointer-events:none;animation:newPulse 1.3s ease-in-out infinite}
+
+
+.heading{font-size:clamp(7px,1.18vw,11px);letter-spacing:.13em;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}.live{color:#b4ffd0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:6px 0}.stat{border:1px solid rgba(91,255,163,.35);padding:5px 4px;min-width:0;cursor:help;transition:border-color .15s,background .15s}.stat:hover,.stat:focus{border-color:rgba(115,255,176,.9);background:rgba(20,90,55,.12);outline:none}.label{font-size:clamp(5px,.67vw,7px);opacity:.8;letter-spacing:.08em}.value{font-size:clamp(7px,1.35vw,14px);font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:clip;letter-spacing:-.04em}.sub{font-size:clamp(5px,.65vw,7px);opacity:.7;margin-top:3px}.foot{font-size:clamp(5px,.62vw,7px);opacity:.75;display:flex;justify-content:space-between;gap:5px;margin-top:6px}
+.mapwrap{height:calc(100% - 23px);position:relative}.mapgrid{position:absolute;inset:0;background-image:linear-gradient(rgba(67,255,155,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(67,255,155,.08) 1px,transparent 1px);background-size:18px 18px;opacity:.5}.world{width:100%;height:100%;position:absolute;inset:0}.dot{cursor:pointer;filter:drop-shadow(0 0 4px #42ff9b);stroke:#baffd4;stroke-width:.7;fill:#39f99a;opacity:.9}.dot:hover{fill:#fff;stroke:#fff}
+.new-validator-ring{fill:none;stroke:#baffd4;stroke-width:1.15;opacity:.95;filter:drop-shadow(0 0 5px #73ffb0);pointer-events:none;animation:newPulse 2.2s ease-in-out infinite}
+.new-validator-halo{fill:none;stroke:#39f99a;stroke-width:1;opacity:.8;pointer-events:none;animation:newPulse 2.2s ease-in-out infinite reverse}
+@keyframes newPulse{0%,100%{opacity:.45}50%{opacity:1}}.maplegend{position:absolute;bottom:2px;left:2px;font-size:clamp(5px,.62vw,7px);background:rgba(0,10,7,.8);padding:3px 5px}.tooltip{position:absolute;display:none;z-index:20;min-width:145px;max-width:210px;padding:8px;background:#00190e;border:1px solid var(--green);font-size:10px;line-height:1.5;box-shadow:0 0 12px #00a65c;pointer-events:none}.g1-tooltip{max-width:250px;min-width:190px;padding:9px 11px;background:rgba(0,12,7,.97);border:1px solid rgba(115,255,176,.85);box-shadow:0 0 14px rgba(0,255,128,.28),inset 0 0 12px rgba(0,255,128,.06);color:#caffdf;font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-shadow:none}.g1-tooltip strong{display:block;color:var(--green);font-size:10px;letter-spacing:.08em;margin-bottom:4px}.g1-tooltip p{margin:0;color:#c3e8d2}.notice{max-width:760px;color:#a8b7ae;font:12px/1.5 system-ui,sans-serif;margin:12px auto 0}.notice strong{color:#e4fff0}.error{color:#ffb1b1}
+@media(max-width:520px){body{padding:4px}.shell{width:100vw}.notice{padding:0 10px}.g1-tooltip{max-width:210px;min-width:165px;font-size:9px}}
+#cycle {
+  font-size: clamp(3px, 1.05vw, 9px);
+  letter-spacing: -0.04em;
+}
+
+/* G2 radial TDH network */
+.g2:not(.is-expanded) #nodes,.g2:not(.is-expanded) #unknownNodes,.g2:not(.is-expanded) #radialGuides{display:none}
+.g2.is-expanded .mapgrid{opacity:.22;background-size:28px 28px}
+.g2.is-expanded #countries{display:none}
+.g2.is-expanded #radialGuides{display:block}
+.g2.is-expanded #nodes{display:block}
+.g2.is-expanded #unknownNodes{display:none}
+.g2 .radial-guide{fill:none;stroke:rgba(115,255,176,.17);stroke-width:1;stroke-dasharray:3 7;vector-effect:non-scaling-stroke}
+.g2 .radial-spoke{stroke:rgba(115,255,176,.09);stroke-width:.7;vector-effect:non-scaling-stroke}
+.g2 .orbit-group{transform-box:view-box;}
+.g2 .orbit-motion{will-change:transform}
+@media (prefers-reduced-motion:reduce){.g2 .orbit-motion{animation:none!important}}
+.g2 .dot{fill:#39f99a;stroke:#c5ffdc;stroke-width:1;filter:drop-shadow(0 0 4px #42ff9b);opacity:.92;cursor:pointer;vector-effect:non-scaling-stroke}
+.g2 .dot:hover,.g2 .dot:focus{fill:#d9ffe9;stroke:#fff;filter:drop-shadow(0 0 10px #73ffb0);opacity:1;outline:none}
+.g2.is-expanded .maplegend{font-size:11px}
+.g2.is-expanded .map-status{font-size:11px}
+
+
+/* P1 — upper-left monitor: perspective matched to the actual bunker glass */
+
+/* P2 — upper-right monitor: independent perspective and expansion */
+.p2{position:absolute;left:73.45%;top:29.15%;width:20.0%;height:13.5%;z-index:4;padding:1.0%;
+ clip-path:polygon(8% 5%,100% 0,100% 90%,0 100%);
+ background:rgba(0,5,3,.94);cursor:zoom-in;transition:box-shadow .22s}
+.p2-inner{height:100%;display:flex;flex-direction:column;gap:3px;transform:skewY(-3.5deg);transform-origin:center}
+.p2 .heading{font-size:clamp(5px,.72vw,8px);padding-bottom:3px;margin-bottom:1px;letter-spacing:.1em}
+.p2-compact{display:grid;grid-template-columns:1fr 1fr;gap:3px;flex:1;min-height:0}
+.p2-mini{border:1px solid rgba(115,255,176,.3);padding:3px 4px;min-width:0;background:rgba(0,20,10,.5)}
+.p2-label{font-size:clamp(4px,.48vw,6px);letter-spacing:.08em;opacity:.78}
+.p2-value{font-size:clamp(7px,1vw,11px);font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p2-status{color:#b4ffd0}
+.p2-status.warn{color:#ffd27a}
+.p2-status.bad{color:#ff9292}
+.p2-foot{display:flex;justify-content:space-between;font-size:clamp(4px,.48vw,6px);opacity:.72;gap:4px}
+.p2-detail{display:none}
+.p2.is-expanded{position:fixed;left:50%;top:50%;width:min(78vw,980px);height:min(70vh,620px);transform:translate(-50%,-50%);z-index:1200;
+ clip-path:none;padding:20px;background:rgba(0,5,3,.985);border:1px solid rgba(115,255,176,.85);
+ box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 0 35px rgba(0,255,128,.35);cursor:default}
+.p2.is-expanded .p2-inner{transform:none;gap:12px}
+.p2.is-expanded .heading{font-size:clamp(12px,1.3vw,16px);padding-bottom:10px}
+.p2.is-expanded .p2-compact{display:none}
+.p2.is-expanded .p2-detail{display:block;flex:1;min-height:0}
+.p2-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;height:100%}
+.p2-detail-card{border:1px solid rgba(115,255,176,.32);background:rgba(0,25,13,.42);padding:14px;min-width:0}
+.p2-detail-card .p2-label{font-size:11px}
+.p2-detail-card .p2-value{font-size:clamp(20px,3vw,34px);margin-top:8px}
+.p2-detail-note{font-size:11px;opacity:.7;margin-top:8px;line-height:1.5}
+.p2.is-expanded .p2-foot{font-size:10px}
+@media(max-width:520px){.p2{padding:1%}.p2.is-expanded{width:94vw;height:78vh;padding:12px}}
+
+.p1{left:4.90%;top:28.50%;width:21%;height:13%;z-index:4;padding:1.0%;
+ clip-path:polygon(11% 0,100% 6%,100% 100%,0 90%);
+ background:rgba(0,5,3,.94);cursor:zoom-in;transition:box-shadow .22s}
+.p1-inner{height:100%;display:flex;flex-direction:column;gap:3px;transform:skewY(1.7deg);transform-origin:center}
+.p1 .heading{font-size:clamp(5px,.72vw,8px);padding-bottom:3px;margin-bottom:1px;letter-spacing:.1em}
+.p1 .p1-summary{display:flex;justify-content:space-between;font-size:clamp(5px,.57vw,7px);opacity:.85}
+.p1 .p1-grid{flex:1;display:grid;grid-template-columns:repeat(18,1fr);grid-auto-rows:1fr;gap:2px;min-height:0;align-content:center}
+.p1-cell{background:rgba(30,90,58,.28);border:1px solid rgba(115,255,176,.12);min-width:0;min-height:0}
+.p1-cell[data-level="1"]{background:rgba(24,185,118,.35)}
+.p1-cell[data-level="2"]{background:rgba(24,217,130,.58)}
+.p1-cell[data-level="3"]{background:rgba(75,255,165,.82);box-shadow:0 0 4px rgba(75,255,165,.35)}
+.p1 .p1-caption{font-size:clamp(5px,.58vw,7px);opacity:.7;display:flex;justify-content:space-between}
+.p1 .p1-searchbar{display:none;align-items:center;gap:8px;min-height:28px}
+.p1.is-expanded .p1-searchbar{display:flex}
+.p1 .p1-search{flex:1;min-width:0;max-width:360px;font:inherit;font-size:11px;letter-spacing:.03em;color:#d9ffea;background:#00140b;border:1px solid rgba(115,255,176,.48);padding:7px 9px;outline:none}
+.p1 .p1-search::placeholder{color:rgba(180,255,208,.58)}
+.p1 .p1-search:focus{border-color:var(--green);box-shadow:0 0 8px rgba(115,255,176,.28)}
+.p1 .p1-search-status{font-size:10px;color:#b4ffd0;min-width:90px;text-align:right}
+.p1 .p1-cell.search-dim{opacity:.12;filter:none}
+.p1 .p1-cell.search-match{outline:1px solid #e2ffed;filter:brightness(1.8);box-shadow:0 0 9px rgba(115,255,176,.9)}
+.p1 .p1-cell.search-current{outline:2px solid #fff;box-shadow:0 0 13px #73ffb0}
+
+.p1-cell{cursor:help;transition:filter .12s,border-color .12s}
+.p1-cell:hover,.p1-cell:focus{outline:none;border-color:#caffdf;filter:brightness(1.8);box-shadow:0 0 7px rgba(115,255,176,.65)}
+.p1-tooltip{position:fixed;display:none;z-index:1400;min-width:190px;max-width:270px;padding:9px 11px;background:rgba(0,12,7,.98);border:1px solid var(--green);color:#caffdf;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-line;box-shadow:0 0 16px rgba(0,255,128,.3);pointer-events:none;text-shadow:none}
+.p1-tooltip strong{display:block;color:var(--green);letter-spacing:.08em;margin-bottom:4px}
+.p1.is-expanded .p1-tooltip{font-size:12px}
+.p1.is-expanded{position:fixed;left:50%;top:50%;width:min(86vw,1100px);height:min(78vh,720px);transform:translate(-50%,-50%);z-index:1200;
+ clip-path:none;padding:20px;background:rgba(0,5,3,.985);border:1px solid rgba(115,255,176,.85);
+ box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 0 35px rgba(0,255,128,.35);cursor:default}
+.p1.is-expanded .p1-inner{transform:none;gap:12px}
+.p1.is-expanded .heading{font-size:clamp(12px,1.3vw,16px);padding-bottom:10px}
+.p1.is-expanded .p1-summary{font-size:11px}
+.p1.is-expanded .p1-grid{grid-template-columns:repeat(29,1fr);gap:5px}
+.p1.is-expanded .p1-caption{font-size:11px}
+@media(max-width:520px){.p1{padding:1%}}
+
+
+.p2-mini-wide{grid-column:1/-1}
+.p2.is-expanded .p2-detail{display:flex;flex-direction:column;gap:12px;overflow:auto}
+.p2-perf-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.p2-perf-top .p2-detail-card{padding:10px}
+.p2-perf-top .p2-detail-card .p2-value{font-size:clamp(16px,2vw,25px)}
+.p2-chart-card{min-height:180px;display:flex;flex-direction:column}
+.p2-chart{height:150px;display:flex;align-items:flex-end;gap:3px;padding:12px 4px 20px;border-bottom:1px solid rgba(115,255,176,.3);min-width:0}
+.p2-bar-wrap{height:100%;flex:1;min-width:0;display:flex;align-items:flex-end;position:relative}
+.p2-bar{width:100%;min-height:2px;background:rgba(70,255,150,.7);border:1px solid rgba(170,255,205,.55);box-shadow:0 0 5px rgba(0,255,128,.18)}
+.p2-bar-wrap:hover .p2-bar{background:#b4ffd0;box-shadow:0 0 10px #73ffb0}
+.p2-bar-label{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font-size:8px;opacity:.65;white-space:nowrap}
+.p2-producers{min-height:100px}
+.p2-recent-blocks{min-height:150px}
+.p2-recent-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin-top:9px}
+.p2-recent-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:7px;border-bottom:1px solid rgba(115,255,176,.16);padding:5px 2px;min-width:0}
+.p2-recent-rank{font-size:10px;color:#73ffb0}
+.p2-recent-who{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p2-recent-time{font-size:10px;opacity:.7;white-space:nowrap}
+.p2-recent-row.latest{background:rgba(35,150,85,.16);border:1px solid rgba(115,255,176,.62);padding:7px 6px;box-shadow:inset 0 0 12px rgba(0,255,128,.08),0 0 9px rgba(0,255,128,.12)}
+.p2-recent-row.latest .p2-recent-rank{font-weight:800;text-shadow:0 0 7px #73ffb0}
+.p2-recent-row.latest .p2-recent-who{color:#d8ffe8;text-shadow:0 0 7px rgba(115,255,176,.65)}
+.p2-recent-new{font-size:8px;letter-spacing:.1em;color:#00150d;background:#73ffb0;padding:2px 4px;margin-left:5px}
+.p2-recent-row.entering{animation:p2BlockEnter .65s ease-out}
+@keyframes p2BlockEnter{0%{opacity:.15;transform:translateY(-7px);box-shadow:0 0 18px #73ffb0}100%{opacity:1;transform:translateY(0);box-shadow:none}}
+
+.p2-producer-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.p2-producer{border:1px solid rgba(115,255,176,.25);padding:8px;min-width:0}
+.p2-producer strong{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p2-producer span{font-size:10px;opacity:.75}
+@media(max-width:650px){.p2-perf-top{grid-template-columns:repeat(2,minmax(0,1fr))}.p2-producer-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* P5 — TOP VALIDATORS · central-left monitor. Adjust these four geometry values only. */
+.p5{position:absolute;left:5.9%;top:47.0%;width:19.1%;height:12.5%;z-index:4;padding:1%;
+ clip-path:polygon(8% 0,100% 5%,100% 96%,0 100%);
+ background:rgba(0,5,3,.94);cursor:zoom-in;transition:box-shadow .22s}
+.p5-inner{height:100%;display:flex;flex-direction:column;gap:3px;transform:skewY(1.2deg);transform-origin:center}
+.p5 .heading{font-size:clamp(5px,.72vw,8px);padding-bottom:3px;margin-bottom:1px;letter-spacing:.1em}
+.p5-compact-list{display:flex;flex-direction:column;gap:2px;min-height:0;flex:1}
+.p5-compact-row{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:3px;align-items:center;font-size:clamp(4px,.48vw,6px);line-height:1.05;min-width:0}
+.p5-rank{color:#73ffb0;opacity:.85}
+.p5-handle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p5-tdh{font-weight:700;white-space:nowrap}
+.p5-foot{display:flex;justify-content:space-between;font-size:clamp(4px,.48vw,6px);opacity:.72}
+.p5-detail{display:none}
+.p5.is-expanded{position:fixed;left:50%;top:50%;width:min(82vw,1000px);height:min(78vh,700px);transform:translate(-50%,-50%);z-index:1300;
+ clip-path:none;padding:18px;background:rgba(0,5,3,.985);border:1px solid rgba(115,255,176,.85);
+ box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 0 35px rgba(0,255,128,.35);cursor:default;overflow:hidden}
+.p5.is-expanded .p5-inner{transform:none;gap:10px}
+.p5.is-expanded .heading{font-size:clamp(11px,1.3vw,16px);padding-bottom:10px}
+.p5.is-expanded .p5-compact-list,.p5.is-expanded .p5-foot{display:none}
+.p5.is-expanded .p5-detail{display:flex;flex:1;min-height:0;flex-direction:column;gap:10px}
+.p5-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.p5-search{flex:1;min-width:180px;max-width:420px;font:inherit;font-size:12px;letter-spacing:.04em;color:#d9ffea;background:#00140b;border:1px solid rgba(115,255,176,.48);padding:8px 10px;outline:none}
+.p5-search::placeholder{color:rgba(180,255,208,.58)}
+.p5-search:focus{border-color:var(--green);box-shadow:0 0 8px rgba(115,255,176,.28)}
+.p5-count{font-size:10px;opacity:.75}
+.p5-table-wrap{overflow:auto;min-height:0;flex:1;border:1px solid rgba(115,255,176,.22)}
+.p5-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+.p5-table th{position:sticky;top:0;background:#062014;color:#b4ffd0;font-size:10px;letter-spacing:.1em;padding:9px 10px;border-bottom:1px solid rgba(115,255,176,.45)}
+.p5-table td{padding:9px 10px;border-bottom:1px solid rgba(115,255,176,.14);white-space:nowrap}
+.p5-table tr:hover{background:rgba(35,150,85,.15)}
+.p5-profile-link,.p5-compact-row a{color:#b4ffd0;text-decoration:none}
+.p5-profile-link:hover,.p5-compact-row a:hover{color:#fff;text-decoration:underline;text-shadow:0 0 7px rgba(115,255,176,.8)}
+
+.p5-table .p5-num{text-align:right;font-variant-numeric:tabular-nums}
+.p5-table .p5-wallet{opacity:.68;font-size:10px}
+.p5-empty{text-align:center;padding:24px;opacity:.7}
+.p5.is-expanded .p5-foot{font-size:10px}
+@media(max-width:600px){.p5.is-expanded{width:94vw;height:82vh;padding:12px}.p5-table{font-size:10px}.p5-table td{padding:7px 6px}.p5-table th{padding:7px 6px}}
+
+
+
+/* P3 — NETWORK FOOTPRINT · central-right monitor */
+.p3{position:absolute;left:73.7%;top:46.5%;width:22.5%;height:13.2%;z-index:4;padding:1%;clip-path:polygon(0 5%,92% 0,100% 100%,0 96%);background:rgba(0,5,3,.94);cursor:zoom-in;transition:box-shadow .22s}
+.p3-inner{height:100%;display:flex;flex-direction:column;gap:3px;transform:skewY(-1.0deg);transform-origin:center}
+.p3 .heading{font-size:clamp(5px,.72vw,8px);padding-bottom:3px;margin-bottom:1px;letter-spacing:.1em}
+.p3-mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;flex:1;min-height:0}
+.p3-mini-stat{border:1px solid rgba(115,255,176,.25);padding:4px;min-width:0;background:rgba(0,20,10,.42)}
+.p3-mini-label{font-size:clamp(4px,.48vw,6px);opacity:.75;letter-spacing:.06em}
+.p3-mini-value{font-size:clamp(7px,1vw,11px);font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p3-foot{display:flex;justify-content:space-between;font-size:clamp(4px,.48vw,6px);opacity:.72;gap:4px}
+.p3-detail{display:none}
+.p3.is-expanded{position:fixed;left:50%;top:50%;width:min(82vw,1000px);height:min(78vh,700px);transform:translate(-50%,-50%);z-index:1300;clip-path:none;padding:18px;background:rgba(0,5,3,.985);border:1px solid rgba(115,255,176,.85);box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 0 35px rgba(0,255,128,.35);cursor:default;overflow:hidden}
+.p3.is-expanded .p3-inner{transform:none;gap:10px}
+.p3.is-expanded .heading{font-size:clamp(11px,1.3vw,16px);padding-bottom:10px}
+.p3.is-expanded .p3-mini-grid,.p3.is-expanded .p3-foot{display:none}
+.p3.is-expanded .p3-detail{display:flex;flex:1;min-height:0;flex-direction:column;gap:12px;overflow:auto}
+.p3-detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.p3-detail-stat{border:1px solid rgba(115,255,176,.28);padding:10px;background:rgba(0,25,13,.4)}
+.p3-detail-stat strong{display:block;font-size:clamp(18px,2vw,27px);margin-top:6px}
+.p3-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0}
+.p3-panel{border:1px solid rgba(115,255,176,.25);padding:10px;min-width:0}
+.p3-panel h3{font-size:11px;letter-spacing:.1em;margin:0 0 8px;color:#b4ffd0}
+.p3-list{display:flex;flex-direction:column;gap:6px}
+.p3-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;font-size:11px}
+.p3-row-track{height:4px;background:rgba(115,255,176,.12);margin-top:3px;grid-column:1/-1}
+.p3-row-fill{height:100%;background:#39f99a;box-shadow:0 0 6px rgba(115,255,176,.5)}
+.p3-unknown{font-size:10px;opacity:.72;margin-top:8px}
+.p3.is-expanded .p3-foot{font-size:10px}
+@media(max-width:600px){.p3.is-expanded{width:94vw;height:82vh;padding:12px}.p3-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.p3-columns{grid-template-columns:1fr}}
+
+
+/* P3 interactive world map and complete country list */
+.p3-map-panel{border:1px solid rgba(115,255,176,.25);padding:10px;min-width:0;background:rgba(0,15,8,.28)}
+.p3-map-panel h3{font-size:11px;letter-spacing:.1em;margin:0 0 7px;color:#b4ffd0}
+.p3-map-wrap{height:clamp(170px,26vh,270px);position:relative;background:radial-gradient(ellipse at center,rgba(12,75,43,.18),rgba(0,8,4,.1) 72%);border:1px solid rgba(115,255,176,.12);overflow:hidden}
+.p3-world-map{width:100%;height:100%;position:absolute;inset:0}
+.p3-world-map .p3-country-shape{fill:#39f99a;fill-opacity:.07;stroke:rgba(115,255,176,.34);stroke-width:.65;vector-effect:non-scaling-stroke;transition:fill-opacity .16s,stroke .16s,filter .16s;pointer-events:visiblePainted}
+.p3-world-map .p3-country-shape.has-nodes{stroke:rgba(170,255,205,.55)}
+.p3-world-map .p3-continent-group{cursor:crosshair}
+.p3-world-map .p3-continent-group.is-active .p3-country-shape{fill-opacity:.82!important;stroke:#fff;stroke-width:1.25;filter:drop-shadow(0 0 4px #73ffb0)}
+.p3-world-map .p3-continent-group.is-active .p3-country-shape.has-nodes{fill-opacity:1!important}
+.p3-map-tooltip{display:none;position:absolute;z-index:10;min-width:190px;max-width:min(330px,80%);max-height:230px;overflow:auto;padding:9px 11px;background:rgba(0,12,7,.98);border:1px solid var(--green);box-shadow:0 0 16px rgba(0,255,128,.3);color:#caffdf;font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-shadow:none;pointer-events:none}
+.p3-map-tooltip strong{display:block;color:var(--green);font-size:11px;letter-spacing:.08em;margin-bottom:5px}
+.p3-map-tooltip .p3-tip-country{display:flex;justify-content:space-between;gap:12px;border-top:1px solid rgba(115,255,176,.12);padding:2px 0}
+.p3-map-tooltip .p3-tip-country span:last-child{white-space:nowrap;color:#b4ffd0}
+.p3-map-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:9px;opacity:.76;margin-top:7px}
+.p3-country-list,.p3-provider-list{max-height:390px;overflow:auto;padding-right:6px}
+.p3-country-list .p3-row{grid-template-columns:minmax(0,1fr) auto}
+.p3-country-list .p3-row span:first-child{overflow-wrap:anywhere}
+.p3.is-expanded .p3-columns{grid-template-columns:1.15fr .85fr}
+@media(max-width:600px){.p3.is-expanded .p3-columns{grid-template-columns:1fr}.p3-map-wrap{height:190px}.p3-map-legend{font-size:8px}}
+
+/* Consistent close control for hover-expanded bunker monitors */
+.popup-close{
+ display:none;flex:0 0 auto;align-items:center;justify-content:center;gap:4px;
+ border:1px solid rgba(115,255,176,.65);background:rgba(0,22,12,.96);
+ color:#baffd4;padding:5px 9px;font:700 10px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ letter-spacing:.08em;cursor:pointer;z-index:20;white-space:nowrap;
+ box-shadow:0 0 8px rgba(0,255,128,.14);transition:background .15s,color .15s,border-color .15s;
+}
+.popup-close:hover,.popup-close:focus-visible{background:#0b4228;color:#fff;border-color:#fff;outline:none}
+.is-expanded .popup-close{display:inline-flex}
+.g2.is-expanded .heading,.p1.is-expanded .heading,.p2.is-expanded .heading,.p3.is-expanded .heading,.p5.is-expanded .heading{display:flex;align-items:center;gap:10px}
+.g2.is-expanded .heading>span:first-child,.p1.is-expanded .heading>span:first-child,.p2.is-expanded .heading>span:first-child,.p3.is-expanded .heading>span:first-child,.p5.is-expanded .heading>span:first-child{margin-right:auto}
+@media(max-width:600px){.popup-close{font-size:9px;padding:4px 6px}}
+
+/* P3: unmapped validators are shown as a floating, non-geographic marker. */
+.p3-unknown-bubble{
+ position:absolute;right:clamp(8px,2.2%,20px);bottom:clamp(8px,4%,16px);
+ width:60px;height:60px;aspect-ratio:1;border:1.5px dashed rgba(255,205,105,.95);border-radius:50%;
+ background:radial-gradient(circle,rgba(255,190,75,.22) 0%,rgba(255,170,45,.09) 58%,rgba(0,12,7,.82) 100%);
+ box-shadow:0 0 12px rgba(255,190,75,.22),inset 0 0 12px rgba(255,190,75,.12);
+ color:#ffe0a6;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:2px;z-index:5;cursor:help;animation:p3UnknownPulse 2.8s ease-in-out infinite;
+}
+.p3-unknown-bubble::before{content:"";position:absolute;inset:-5px;border:1px dashed rgba(255,205,105,.45);border-radius:50%;animation:p3UnknownRing 3.8s linear infinite}
+.p3-unknown-bubble-label{font:700 clamp(6px,.65vw,8px)/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em}
+.p3-unknown-bubble strong{font:800 clamp(12px,1.25vw,17px)/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.p3-unknown-bubble:hover,.p3-unknown-bubble:focus-visible{border-style:solid;border-color:#fff;outline:none;box-shadow:0 0 18px rgba(255,190,75,.55),inset 0 0 15px rgba(255,190,75,.2)}
+@keyframes p3UnknownPulse{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.25)}}
+@keyframes p3UnknownRing{0%{transform:scale(.94);opacity:.7}100%{transform:scale(1.22);opacity:0}}
+@media(prefers-reduced-motion:reduce){.p3-unknown-bubble,.p3-unknown-bubble::before{animation:none}}
+
+/* P7 — standalone lower-right monitor; no existing panel styles are overridden. */
+.p7{position:absolute;left:72.7%;top:65.0%;width:20.5%;height:8.5%;z-index:4;padding:1%;clip-path:polygon(0 3%,100% 0,100% 100%,0 96%);background:rgba(0,5,3,.96);cursor:zoom-in;transition:box-shadow .22s}
+.p7-inner{height:100%;display:flex;flex-direction:column;gap:3px;transform:skewY(1.9deg);transform-origin:center;min-height:0}
+.p7 .heading{display:flex;align-items:center;gap:5px;font-size:clamp(5px,.72vw,8px);padding-bottom:2px;margin-bottom:1px;letter-spacing:.07em;min-width:0}
+.p7 .heading>span:first-child{margin-right:auto;white-space:nowrap}
+.p7-status{font-size:clamp(4px,.48vw,6px);color:#73ffb0;white-space:nowrap}
+.p7-compact{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px 8px;flex:1;min-height:0;overflow:hidden}
+.p7-stat{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;border-bottom:1px solid rgba(115,255,176,.12);padding:1px 2px}
+.p7-label{font-size:clamp(4px,.47vw,6px);color:#9fffc5;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p7-stat strong{font-size:clamp(6px,.78vw,10px);color:#e5fff0;white-space:nowrap;text-shadow:0 0 7px rgba(70,255,150,.35)}
+.p7-stat strong small{font-size:.68em;color:#9fffc5}
+.p7-foot{display:flex;justify-content:space-between;gap:4px;font-size:clamp(4px,.43vw,5px);opacity:.72;white-space:nowrap}
+.p7-detail{display:none}
+.p7.is-expanded{position:fixed;left:50%;top:50%;width:min(82vw,1000px);height:min(78vh,700px);transform:translate(-50%,-50%);z-index:1500;clip-path:none;padding:18px;background:rgba(0,5,3,.99);border:1px solid rgba(115,255,176,.85);box-shadow:0 0 0 100vmax rgba(0,0,0,.8),0 0 35px rgba(0,255,128,.35);cursor:default;overflow:hidden}
+.p7.is-expanded .p7-inner{transform:none;gap:12px}
+.p7.is-expanded .heading{font-size:clamp(11px,1.3vw,16px);padding-bottom:10px}
+.p7.is-expanded .p7-compact,.p7.is-expanded .p7-foot{display:none}
+.p7.is-expanded .p7-detail{display:flex;flex:1;min-height:0;flex-direction:column;gap:14px}
+.p7-detail-top{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid rgba(115,255,176,.22);padding-bottom:12px}
+.p7-detail-title{display:flex;flex-direction:column;gap:5px}
+.p7-eyebrow,.p7-subtitle{font-size:10px;letter-spacing:.14em;color:#9fffc5}
+.p7-detail-title h2{margin:0;font-size:clamp(24px,3vw,38px);line-height:1;color:#e5fff0}
+.p7-total-volume{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.p7-total-volume strong{font-size:clamp(20px,2.4vw,32px);color:#e5fff0}
+.p7-total-volume small{font-size:.55em;color:#9fffc5}
+.p7-usd{font-size:12px;color:#b4ffd0;opacity:.8}
+.p7-metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.p7-metric{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid rgba(115,255,176,.22);background:rgba(0,30,15,.35);min-width:0}
+.p7-metric span{font-size:10px;letter-spacing:.1em;color:#9fffc5}
+.p7-metric strong{font-size:clamp(16px,2vw,24px);color:#e5fff0;overflow-wrap:anywhere}
+.p7-metric small{font-size:10px;color:#b4ffd0;opacity:.72}
+.p7-latest{border-left:2px solid #73ffb0;padding:7px 12px;background:rgba(0,35,17,.35);display:flex;flex-direction:column;gap:5px}
+.p7-latest-tag{font-size:9px;letter-spacing:.12em;color:#73ffb0}
+.p7-latest-name{font-size:14px;color:#e5fff0;font-weight:800}
+.p7-latest-meta{font-size:10px;color:#b4ffd0;opacity:.8}
+.p7-detail-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;border-top:1px solid rgba(115,255,176,.2);padding-top:10px;font-size:9px;color:#b4ffd0;opacity:.85}
+.p7-detail-foot div{display:flex;gap:16px;flex-wrap:wrap}
+.p7-detail-foot a{color:#73ffb0;text-decoration:none;border-bottom:1px solid rgba(115,255,176,.45);padding-bottom:2px}
+.p7-detail-foot a:hover{color:#fff}
+@media(max-width:700px){.p7.is-expanded{width:94vw;height:84vh;padding:12px}.p7-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.p7-metric{padding:8px}.p7-detail-top{gap:8px}.p7-detail-foot{align-items:flex-start;flex-direction:column}.p7-detail-foot div{gap:10px}}
+/* MEMEJUMPER — lower-left monitor. Independent module; existing monitors remain untouched. */
+.memejumper{position:absolute;left:8.0%;top:65.0%;width:20.5%;height:8.5%;z-index:4;padding:1%;
+ clip-path:polygon(0 0,100% 3%,100% 100%,0 96%);
+ background:rgba(0,5,3,.97);transition:box-shadow .22s}
+.memejumper-inner{height:100%;min-height:0;display:flex;flex-direction:column;gap:2px;transform:skewY(-1.9deg);transform-origin:center}
+.memejumper-link{display:flex;flex:1;min-height:0;flex-direction:column;gap:2px;color:#b4ffd0;text-decoration:none;outline:none}
+.memejumper-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 2px 2px;border-bottom:1px solid rgba(115,255,176,.42);font-size:clamp(5px,.72vw,8px);letter-spacing:.08em;white-space:nowrap}
+.memejumper-heading strong{color:#e5fff0;font-weight:800}
+.memejumper-heading span{font-size:.82em;color:#73ffb0}
+.memejumper-image-wrap{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-height:0;overflow:hidden}
+.memejumper-image{
+  display:block;
+  width:120%;
+  height:calc(100% - 6px);
+  object-fit:contain;
+  object-position:center;
+  filter:drop-shadow(0 0 5px rgba(70,255,150,.35));
+  transition:filter .18s,transform .18s;
+  position:relative;
+  top:6px;
+}
+.memejumper-link:hover .memejumper-image,.memejumper-link:focus-visible .memejumper-image{filter:drop-shadow(0 0 10px rgba(115,255,176,.8));transform:scale(1.04)}
+.memejumper-link:focus-visible .memejumper-heading{color:#fff;text-shadow:0 0 8px #73ffb0}
+@media(prefers-reduced-motion:reduce){.memejumper-image{transition:none}}
+@media(max-width:520px){.memejumper{padding:1%}.memejumper-heading{font-size:clamp(4px,.9vw,6px)}}
+
+
+/* BOOK REFERENCES — interactive hotspots on the physical Daemon and Freedom books in the bunker artwork */
+.book-hotspot{
+ position:absolute;z-index:30;left:2.0%;width:20.5%;
+ background:transparent;overflow:visible;
+}
+.book-hotspot.daemon{top:78.0%;height:4.1%}
+.book-hotspot.freedom{top:82.1%;height:3.7%}
+.book-hit-area{
+ position:absolute;inset:0;display:block;z-index:1;
+ border:1px solid transparent;background:transparent;
+ clip-path:polygon(18% 0,100% 7%,100% 84%,0 100%,0 38%);
+ outline:none;cursor:pointer;
+}
+.book-hotspot:hover .book-hit-area,
+.book-hotspot:focus-within .book-hit-area,
+.book-hotspot.is-open .book-hit-area{
+ border-color:rgba(115,255,176,.85);
+ background:rgba(50,255,150,.06);
+ filter:drop-shadow(0 0 5px rgba(115,255,176,.65));
+}
+.book-popover{
+ position:absolute;left:calc(100% + 10px);top:-24px;
+ width:min(285px,38vw);min-width:220px;
+ padding:11px 12px 10px;
+ display:none;flex-direction:column;gap:6px;
+ color:#d9ffea;background:rgba(0,10,6,.98);
+ border:1px solid rgba(115,255,176,.85);
+ box-shadow:0 0 18px rgba(0,255,128,.28),inset 0 0 12px rgba(0,255,128,.05);
+ z-index:3;line-height:1.35;text-shadow:none;
+}
+.book-hotspot.is-open .book-popover{display:flex}
+.book-popover-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.book-popover-title{font-size:12px;font-weight:800;letter-spacing:.12em;color:#e5fff0}
+.book-popover-author{font-size:10px;color:#9fffc5;letter-spacing:.06em}
+.book-popover-link{align-self:flex-start;color:#73ffb0;font-size:10px;letter-spacing:.06em;text-decoration:none;border-bottom:1px solid rgba(115,255,176,.55);padding-bottom:2px}
+.book-popover-link:hover{color:#fff;text-shadow:0 0 8px #73ffb0}
+.book-disclaimer{margin:2px 0 0;padding-top:7px;border-top:1px solid rgba(115,255,176,.2);font-size:9px;line-height:1.45;color:#b8d9c6;letter-spacing:0}
+.book-close{border:1px solid rgba(115,255,176,.45);background:rgba(0,25,13,.8);color:#b4ffd0;font:inherit;font-size:8px;letter-spacing:.08em;padding:3px 5px;cursor:pointer;white-space:nowrap}
+.book-close:hover{border-color:#73ffb0;color:#fff}
+@media(max-width:520px){
+ .book-popover{width:min(250px,58vw);min-width:190px;padding:8px}
+ .book-popover-title{font-size:10px}
+ .book-disclaimer{font-size:8px}
+}
+
+</style></head>
+<body><main>
+<div class="shell"><div class="scene" id="scene">
+<section class="screen g1" aria-label="Network overview"><div class="heading"><span>6529 VALIDATOR NETWORK OVERVIEW</span><span class="live">● LIVE DATA</span></div>
+<div class="stats">
+ <div class="stat" tabindex="0" role="group" data-title="VALIDATOR ACCOUNTS" data-tip="Number of validator accounts listed in the 6529 Network. One account may operate more than one machine."><div class="label">VALIDATOR ACCOUNTS</div><div class="value" id="accounts">—</div><div class="sub">observed accounts</div></div>
+ <div class="stat" tabindex="0" role="group" data-title="MACHINES" data-tip="Total number of machines reported across all listed validator accounts. This counts machines, not unique accounts."><div class="label">MACHINES</div><div class="value" id="machines">—</div><div class="sub">reported machines</div></div>
+ <div class="stat" tabindex="0" role="group" data-title="7D SIGNING RATE" data-tip="Percentage of possible machine signing-days recorded during the last 7 days. Calculated as the sum of signed_7 across machines divided by 7 times the number of machines. This is a machine-level activity rate, not an account success rate."><div class="label">7D SIGNING RATE</div><div class="value" id="signingRate">—</div><div class="sub">machine signing activity</div></div>
+ <div class="stat" tabindex="0" role="group" data-title="TOTAL TDH" data-tip="Sum of the TDH values reported for all validator accounts in this dataset. TDH means Total Days Held."><div class="label">TOTAL TDH</div><div class="value" id="tdh">—</div><div class="sub">sum of account TDH</div></div>
+</div><div class="stats">
+ <div class="stat" tabindex="0" role="group" data-title="CHAIN HEAD" data-tip="Latest block height observed. It identifies the current head of the chain seen by that source."><div class="label">CHAIN HEAD</div><div class="value" id="head">—</div></div>
+ <div class="stat" tabindex="0" role="group" data-title="FINALIZED" data-tip="Latest block height reported as finalized. Finality means the block has reached the network's consensus finalization point."><div class="label">FINALIZED</div><div class="value" id="finalized">—</div></div>
+ <div class="stat" tabindex="0" role="group" data-title="CYCLE DAY" data-tip="Current 6529 cycle day reported by the network dataset. It indicates the position within the current cycle."><div class="label">NETWORK DAY</div><div class="value" id="cycle">—</div></div>
+ <div class="stat" tabindex="0" role="group" data-title="CHAIN STATE" data-tip="Blockchain state. This is the source's reported status, not an independent guarantee of network availability."><div class="label">CHAIN STATE</div><div class="value" id="state">—</div></div>
+</div><div class="foot"><span id="generated">SOURCE: CASA NUA / GITHUB RAW</span><span id="updated">FETCHING…</span></div></section>
+
+<section class="screen p2" id="p2" aria-label="Chain performance" tabindex="0">
+ <div class="p2-inner">
+  <div class="heading"><span>CHAIN PERFORMANCE</span><span id="p2live" class="p2-status">● CONNECTING</span><button class="popup-close" type="button" aria-label="Close expanded Chain Performance panel">CLOSE ×</button></div>
+  <div class="p2-compact">
+   <div class="p2-mini"><div class="p2-label">7D AVG BLOCKS / DAY</div><div class="p2-value" id="p2avg">—</div></div>
+   <div class="p2-mini"><div class="p2-label">SLOT DURATION</div><div class="p2-value" id="p2slot">—</div></div>
+   <div class="p2-mini p2-mini-wide"><div class="p2-label">BLOCK PRODUCTION · LAST 7 DAYS</div><div class="p2-value" id="p2trend">—</div></div>
+  </div>
+  <div class="p2-detail">
+   <div class="p2-perf-top">
+    <div class="p2-detail-card"><div class="p2-label">7D TOTAL BLOCKS</div><div class="p2-value" id="p2total7">—</div></div>
+    <div class="p2-detail-card"><div class="p2-label">7D DAILY AVERAGE</div><div class="p2-value" id="p2avgLarge">—</div></div>
+    <div class="p2-detail-card"><div class="p2-label">SLOT DURATION</div><div class="p2-value" id="p2slotLarge">—</div></div>
+    <div class="p2-detail-card"><div class="p2-label">SLOTS / EPOCH</div><div class="p2-value" id="p2epoch">—</div></div>
+   </div>
+   <div class="p2-detail-card p2-chart-card">
+    <div class="p2-label">DAILY BLOCK PRODUCTION · 28 DAYS</div>
+    <div id="p2chart" class="p2-chart" aria-label="Daily block production over 28 days"></div>
+    <div class="p2-detail-note" id="p2chartnote">Source: Casa NUA · blockdays.json</div>
+   </div>
+   <div class="p2-detail-card p2-producers">
+    <div class="p2-label">TOP BLOCK PRODUCERS · LAST 7 DAYS</div>
+    <div id="p2producers" class="p2-producer-list">WAITING FOR DATA</div>
+   </div>
+   <div class="p2-detail-card p2-recent-blocks">
+    <div class="p2-label">LIVE BLOCK FEED · LAST 10</div>
+    <div id="p2recentblocks" class="p2-recent-list">WAITING FOR DATA</div>
+   </div>
+  </div>
+  <div class="p2-foot"><span>BLOCK PRODUCTION TELEMETRY</span><span id="p2updated">WAITING FOR DATA</span></div>
+ </div>
+</section>
+
+<section class="screen p1" id="p1" aria-label="Network activity heatmap" tabindex="0">
+ <div class="p1-inner">
+  <div class="heading"><span>NETWORK ACTIVITY</span><span class="live">● 7D ACTIVITY</span><button class="popup-close" type="button" aria-label="Close expanded Network Activity panel">CLOSE ×</button></div>
+  <div class="p1-summary"><span id="p1machines">LOADING MACHINES</span><span>7D SIGNING</span></div>
+  <div class="p1-searchbar" id="p1searchbar">
+   <input id="p1search" class="p1-search" type="search" placeholder="SEARCH HANDLE / WALLET" autocomplete="off" spellcheck="false" aria-label="Search validator by handle or wallet">
+   <span id="p1searchstatus" class="p1-search-status">ALL MACHINES</span>
+  </div>
+  <div class="p1-grid" id="p1grid" aria-label="Machine activity intensity"></div>
+  <div class="p1-caption"><span>LOW ▪ ▪ ▪ HIGH</span><span id="p1rate">—</span></div>
+ </div>
+</section>
+
+<section class="screen p5" id="p5" aria-label="Top validators ranking" tabindex="0">
+ <div class="p5-inner">
+  <div class="heading"><span>TOP VALIDATORS · TDH</span><span class="live">● LIVE DATA</span><button class="popup-close" type="button" aria-label="Close expanded Top Validators panel">CLOSE ×</button></div>
+  <div class="p5-compact-list" id="p5compact"><div class="p5-compact-row">LOADING RANKING…</div></div>
+  <div class="p5-foot"><span>RANKED BY ACCOUNT TDH</span><span id="p5compactcount">—</span></div>
+  <div class="p5-detail">
+   <div class="p5-controls">
+    <input id="p5search" class="p5-search" type="search" placeholder="SEARCH HANDLE / WALLET" autocomplete="off" spellcheck="false" aria-label="Search validators by handle or wallet">
+    <span id="p5count" class="p5-count">LOADING…</span>
+   </div>
+   <div class="p5-table-wrap">
+    <table class="p5-table" aria-label="Validator TDH ranking">
+     <thead><tr><th>RANK</th><th>HANDLE</th><th class="p5-num">TDH</th><th class="p5-num">MACHINES</th><th>WALLET</th></tr></thead>
+     <tbody id="p5rows"><tr><td colspan="5" class="p5-empty">WAITING FOR VALIDATOR DATA</td></tr></tbody>
+    </table>
+   </div>
+   <div class="p5-foot"><span>ORDER: TDH DESCENDING</span><span>CASA NUA DATASET</span></div>
+  </div>
+ </div>
+</section>
+
+
+<section class="screen p3" id="p3" aria-label="Network footprint" tabindex="0">
+ <div class="p3-inner">
+  <div class="heading"><span>NETWORK FOOTPRINT</span><span class="live">● LIVE DATA</span><button class="popup-close" type="button" aria-label="Close expanded Network Footprint panel">CLOSE ×</button></div>
+  <div class="p3-mini-grid">
+   <div class="p3-mini-stat"><div class="p3-mini-label">COUNTRIES</div><div class="p3-mini-value" id="p3countries">—</div></div>
+   <div class="p3-mini-stat"><div class="p3-mini-label">PROVIDERS</div><div class="p3-mini-value" id="p3providers">—</div></div>
+   <div class="p3-mini-stat"><div class="p3-mini-label">DECLARED MACHINES</div><div class="p3-mini-value" id="p3declared">—</div></div>
+   <div class="p3-mini-stat"><div class="p3-mini-label">UNKNOWN LOCATION</div><div class="p3-mini-value" id="p3unknown">—</div></div>
+  </div>
+  <div class="p3-foot"><span>GEOGRAPHY & HOSTING</span><span id="p3updated">CASA NUA DATA</span></div>
+  <div class="p3-detail">
+   <div class="p3-detail-stats">
+    <div class="p3-detail-stat"><span class="p3-mini-label">COUNTRIES</span><strong id="p3dCountries">—</strong></div>
+    <div class="p3-detail-stat"><span class="p3-mini-label">PROVIDERS</span><strong id="p3dProviders">—</strong></div>
+    <div class="p3-detail-stat"><span class="p3-mini-label">DECLARED LOCATIONS</span><strong id="p3dDeclared">—</strong></div>
+    <div class="p3-detail-stat"><span class="p3-mini-label">UNKNOWN LOCATIONS</span><strong id="p3dUnknown">—</strong></div>
+   </div>
+   <div class="p3-map-panel">
+    <h3>GLOBAL NODE DISTRIBUTION · HOVER OVER A CONTINENT</h3>
+    <div class="p3-map-wrap">
+     <svg class="p3-world-map" id="p3worldmap" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map showing validator machine distribution by continent"><g id="p3countriesmap"></g></svg>
+     <div class="p3-map-tooltip" id="p3maptip"></div>
+     <div class="p3-unknown-bubble" id="p3unknownBubble" role="button" tabindex="0" aria-label="Unknown validator locations">
+      <span class="p3-unknown-bubble-label">UNKNOWN</span>
+      <strong id="p3unknownBubbleCount">—</strong>
+     </div>
+    </div>
+    <div class="p3-map-legend"><span>LOW NODE COUNT</span><span>HIGH NODE COUNT</span><span>HOVER FOR CONTINENT TOTAL AND COUNTRY BREAKDOWN</span></div>
+   </div>
+   <div class="p3-columns">
+    <div class="p3-panel"><h3>ALL COUNTRIES · MACHINES</h3><div class="p3-list p3-country-list" id="p3countryList"></div></div>
+    <div class="p3-panel"><h3>INFRASTRUCTURE PROVIDERS</h3><div class="p3-list p3-provider-list" id="p3providerList"></div><div class="p3-unknown" id="p3footnote"></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+
+<section class="screen p7" id="p7" aria-label="The Memes ecosystem statistics" tabindex="0">
+ <div class="p7-inner">
+  <div class="heading"><span>THE MEMES · ECOSYSTEM STATS</span><span class="p7-status">● MARKET SNAPSHOT</span><button class="popup-close" type="button" aria-label="Close expanded The Memes Ecosystem Stats panel">CLOSE ×</button></div>
+  <div class="p7-compact">
+   <div class="p7-stat"><span class="p7-label">FLOOR PRICE</span><strong>0.0353 <small>ETH</small></strong></div>
+   <div class="p7-stat"><span class="p7-label">24H VOLUME</span><strong>0.89 <small>ETH</small></strong></div>
+   <div class="p7-stat"><span class="p7-label">UNIQUE HOLDERS</span><strong>10,603</strong></div>
+   <div class="p7-stat"><span class="p7-label">TOTAL EDITIONS</span><strong>234,181</strong></div>
+  </div>
+  <div class="p7-foot"><span>585 CARDS · 550 LISTED</span><span>12 DEC 2026</span></div>
+  <div class="p7-detail">
+   <div class="p7-detail-top">
+    <div class="p7-detail-title"><span class="p7-eyebrow">6529 COLLECTION · ETHEREUM</span><h2>THE MEMES</h2><span class="p7-subtitle">A MARKET & ECOSYSTEM OVERVIEW</span></div>
+    <div class="p7-total-volume"><span class="p7-label">ALL-TIME VOLUME</span><strong>31.1K <small>ETH</small></strong><span class="p7-usd">$54.5M</span></div>
+   </div>
+   <div class="p7-metrics-grid">
+    <div class="p7-metric"><span>FLOOR PRICE</span><strong>0.0353 ETH</strong><small>$51.19 USD</small></div>
+    <div class="p7-metric"><span>24H VOLUME</span><strong>0.89 ETH</strong><small>$1,313.78 USD</small></div>
+    <div class="p7-metric"><span>UNIQUE HOLDERS</span><strong>10,603</strong><small>4.5% unique</small></div>
+    <div class="p7-metric"><span>TOTAL EDITIONS</span><strong>234,181</strong><small>Across 585 unique cards</small></div>
+    <div class="p7-metric"><span>LISTED FOR SALE</span><strong>550</strong><small>~0.23% of total editions</small></div>
+    <div class="p7-metric"><span>CREATOR FEE</span><strong>6.9%</strong><small>Collection royalty shown by OpenSea</small></div>
+   </div>
+   <div class="p7-latest"><div class="p7-latest-tag">LATEST FEATURED DROP · 6529.IO</div><div class="p7-latest-name">#585 · THE SMILE PROTOCOL</div><div class="p7-latest-meta">CYBER_HUMANOID · SZN17 · 09 DEC 2026</div></div>
+   <div class="p7-detail-foot"><span>MARKET DATA SNAPSHOT · 12 DEC 2026 · OPENSEA</span><div><a href="https://opensea.io/collection/thememes6529" target="_blank" rel="noopener noreferrer">OPEN COLLECTION ↗</a><a href="https://6529.io/the-memes" target="_blank" rel="noopener noreferrer">6529 THE MEMES ↗</a></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="screen memejumper" id="memejumper" aria-label="MemeJumper game">
+ <div class="memejumper-inner">
+  <a class="memejumper-link" href="https://ipfs.io/ipfs/bafybeid4fcezbmgeo24pvtto7dnyshbyodmx7jjelaju3oxqqkizgbsswe" target="_blank" rel="noopener noreferrer" aria-label="Play MemeJumper, opens in a new tab">
+   <div class="memejumper-heading"><strong>MEMEJUMPER</strong><span>▶ PLAY ↗</span></div>
+   <div class="memejumper-image-wrap"><img class="memejumper-image" src="rana.gif" alt="Animated frog — click to play MemeJumper" loading="eager"></div>
+  </a>
+ </div>
+</section>
+
+<section class="screen g2" id="g2" aria-label="Global validator TDH map">
+<div class="heading">
+  <span>GLOBAL TDH NETWORK</span>
+  <div class="map-controls" aria-label="Validator search">
+    <input id="validatorSearch" class="validator-search" type="search" placeholder="SEARCH HANDLE / WALLET" autocomplete="off" spellcheck="false" aria-label="Search validator by handle or wallet">
+    <span id="searchStatus" class="search-status">375 ACCOUNTS</span>
+  </div>
+  <button class="popup-close" type="button" aria-label="Close expanded Global TDH Network panel">CLOSE ×</button>
+</div>
+<div class="mapwrap" id="mapwrap">
+  <div class="mapgrid"></div>
+  <svg class="world" id="worldmap" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map showing validator accounts sized by TDH">
+    <g id="countries"></g>
+    <g id="radialGuides"></g>
+    <g id="nodes"></g>
+    <g id="unknownNodes"></g>
+  </svg>
+  <div class="maplegend">NODE SIZE & RADIUS = TDH RANK · 1 NODE = 1 VALIDATOR</div>
+  <div class="tooltip" id="tip" role="status" aria-live="polite"></div>
+</div>
+<div class="foot">
+  <span id="mapcount">LOADING VALIDATORS…</span>
+  <span id="mapupdated">SOURCE: CASA NUA</span>
+</div>
+</section>
+<div class="tooltip g1-tooltip" id="g1tip" role="status" aria-live="polite"><strong id="g1tiptitle"></strong><p id="g1tiptext"></p></div>
+<div class="tooltip p1-tooltip" id="p1tip" role="status" aria-live="polite"></div>
+
+<!-- Physical books on the desk: hover/focus for details; click the book or official link to visit Daniel Suarez's site. -->
+<div class="book-hotspot daemon" data-book="daemon" aria-label="Daemon book reference">
+ <a class="book-hit-area" href="https://daniel-suarez.com/daemonsynopsis.html" target="_blank" rel="noopener noreferrer" aria-label="Open the official Daemon page by Daniel Suarez"></a>
+ <div class="book-popover" role="dialog" aria-label="Daemon book information">
+  <div class="book-popover-head">
+   <div><div class="book-popover-title">DAEMON</div><div class="book-popover-author">DANIEL SUAREZ · OFFICIAL BOOK PAGE</div></div>
+   <button class="book-close" type="button" aria-label="Close Daemon information">CLOSE ×</button>
+  </div>
+  <a class="book-popover-link" href="https://daniel-suarez.com/daemonsynopsis.html" target="_blank" rel="noopener noreferrer">OPEN OFFICIAL BOOK PAGE ↗</a>
+  <p class="book-disclaimer">Daemon and Freedom™ are works by Daniel Suarez. The 6529 Bunker is an independent project and is not affiliated with, endorsed by, or sponsored by Daniel Suarez or his publishers.</p>
+ </div>
+</div>
+<div class="book-hotspot freedom" data-book="freedom" aria-label="Freedom book reference">
+ <a class="book-hit-area" href="https://daniel-suarez.com/freedomtmsynopsis.html" target="_blank" rel="noopener noreferrer" aria-label="Open the official Freedom page by Daniel Suarez"></a>
+ <div class="book-popover" role="dialog" aria-label="Freedom book information">
+  <div class="book-popover-head">
+   <div><div class="book-popover-title">FREEDOM™</div><div class="book-popover-author">DANIEL SUAREZ · OFFICIAL BOOK PAGE</div></div>
+   <button class="book-close" type="button" aria-label="Close Freedom information">CLOSE ×</button>
+  </div>
+  <a class="book-popover-link" href="https://daniel-suarez.com/freedomtmsynopsis.html" target="_blank" rel="noopener noreferrer">OPEN OFFICIAL BOOK PAGE ↗</a>
+  <p class="book-disclaimer">Daemon and Freedom™ are works by Daniel Suarez. The 6529 Bunker is an independent project and is not affiliated with, endorsed by, or sponsored by Daniel Suarez or his publishers.</p>
+ </div>
+</div>
+
+</div></div>
+
+<script>
+const BASE='https://raw.githubusercontent.com/Casa-NUA/6529-network-data/main/docs/data/';
+const urls={validators:BASE+'validators.json',network:BASE+'network.json',chain:BASE+'chain.json',blocks:BASE+'blocks.json',blockdays:BASE+'blockdays.json'};
+const cache={};
+const $=id=>document.getElementById(id);
+const fmt=n=>Number.isFinite(Number(n))?new Intl.NumberFormat('en-US',{notation:Number(n)>=1e8?'compact':'standard',maximumFractionDigits:0}).format(Number(n)):'—';
+async function get(key){const r=await fetch(urls[key],{cache:'no-store'});if(!r.ok)throw Error(key+' HTTP '+r.status);const j=await r.json();cache[key]=j;return j}
+// G1 explanatory tooltips: hover with a mouse, or focus/click with keyboard and touch.
+const g1tip=$('g1tip'), scene=$('scene');
+function showG1Tip(card, clientX, clientY){$('g1tiptitle').textContent=card.dataset.title;$('g1tiptext').textContent=card.dataset.tip;g1tip.style.display='block';const sr=scene.getBoundingClientRect(),cr=card.getBoundingClientRect();let x=(clientX==null?cr.left+cr.width/2:clientX)-sr.left+12;let y=(clientY==null?cr.bottom:clientY)-sr.top+10;const w=g1tip.offsetWidth,h=g1tip.offsetHeight;x=Math.max(5,Math.min(x,sr.width-w-5));if(y+h>sr.height-5)y=Math.max(5,(cr.top-sr.top)-h-8);g1tip.style.left=x+'px';g1tip.style.top=y+'px'}
+function hideG1Tip(){g1tip.style.display='none'}
+document.querySelectorAll('.g1 .stat').forEach(card=>{card.addEventListener('mouseenter',e=>showG1Tip(card,e.clientX,e.clientY));card.addEventListener('mousemove',e=>showG1Tip(card,e.clientX,e.clientY));card.addEventListener('mouseleave',hideG1Tip);card.addEventListener('focus',()=>showG1Tip(card));card.addEventListener('blur',hideG1Tip);card.addEventListener('click',e=>{if(g1tip.style.display==='block')hideG1Tip();else showG1Tip(card,e.clientX,e.clientY)})});
+
+// Shared close behavior: a manual close stays closed until the pointer/focus leaves the monitor.
+function closeExpandedPanel(panel){
+  panel.dataset.closeLocked='1';
+  panel.classList.remove('is-expanded');
+}
+function unlockClosedPanel(panel){
+  panel.dataset.closeLocked='0';
+}
+function bindPopupClose(panel){
+  const button=panel.querySelector('.popup-close');
+  if(!button)return;
+  button.addEventListener('click',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    closeExpandedPanel(panel);
+  });
+  panel.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&panel.classList.contains('is-expanded')){
+      event.preventDefault();
+      closeExpandedPanel(panel);
+    }
+  });
+}
+
+
+// Physical book references: independent hover cards with manual close and auto-close on pointer/focus exit.
+document.querySelectorAll('.book-hotspot').forEach(item=>{
+ const closeButton=item.querySelector('.book-close');
+ const open=()=>{
+  if(item.dataset.closeLocked==='1')return;
+  item.classList.add('is-open');
+ };
+ const close=()=>{
+  item.classList.remove('is-open');
+  item.dataset.closeLocked='0';
+ };
+ item.addEventListener('mouseenter',open);
+ item.addEventListener('mouseleave',close);
+ item.addEventListener('focusin',open);
+ item.addEventListener('focusout',event=>{
+  if(!item.contains(event.relatedTarget))close();
+ });
+ closeButton.addEventListener('click',event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  item.dataset.closeLocked='1';
+  item.classList.remove('is-open');
+ });
+ item.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&item.classList.contains('is-open')){
+   event.preventDefault();
+   item.dataset.closeLocked='1';
+   item.classList.remove('is-open');
+  }
+ });
+});
+
+// P1: machine-level 7-day signing activity. Each square is one machine; hover explains its data.
+const p1=$('p1'), p1grid=$('p1grid'), p1tip=$('p1tip');
+let p1Cells=[];
+function applyP1Search(){
+  const input=$('p1search'), status=$('p1searchstatus');
+  if(!input||!status)return [];
+  const q=input.value.trim().toLowerCase();
+  const matches=[];
+  p1Cells.forEach(cell=>{
+    const handle=(cell.dataset.handle||'').toLowerCase();
+    const wallet=(cell.dataset.walletFull||'').toLowerCase();
+    const hit=!q||handle.includes(q)||wallet.includes(q);
+    cell.classList.toggle('search-dim',!!q&&!hit);
+    cell.classList.toggle('search-match',!!q&&hit);
+    cell.classList.remove('search-current');
+    if(q&&hit)matches.push(cell);
+  });
+  status.textContent=q?(matches.length?`${matches.length} MACHINES`:'NO MATCH'):'ALL MACHINES';
+  return matches;
+}
+function focusP1SearchResult(cell){
+  if(!cell)return;
+  p1Cells.forEach(c=>c.classList.remove('search-current'));
+  cell.classList.add('search-current');
+  const r=cell.getBoundingClientRect();
+  showP1Tip(cell,{clientX:r.left+r.width/2,clientY:r.top+r.height/2});
+}
+function showP1Tip(cell,e){
+  const d=cell.dataset;
+  p1tip.innerHTML='';
+  const title=document.createElement('strong'); title.textContent=d.handle||'UNNAMED VALIDATOR'; p1tip.appendChild(title);
+  const lines=[
+    'Machine: '+(d.machine||'—'),
+    'Wallet: '+(d.wallet||'—'),
+    'Country: '+(d.country||'Unknown'),
+    'Infrastructure: '+(d.infrastructure||'Unknown'),
+    'Signed days (7D): '+d.signed+'/7',
+    'Validator streak: '+(d.streak||'0')+' days',
+    'Account TDH: '+(d.tdh||'—')
+  ];
+  lines.forEach(line=>{const row=document.createElement('div');row.textContent=line;p1tip.appendChild(row)});
+  p1tip.style.display='block';
+  const x=e?.clientX ?? cell.getBoundingClientRect().left+cell.getBoundingClientRect().width/2;
+  const y=e?.clientY ?? cell.getBoundingClientRect().top;
+  const w=p1tip.offsetWidth,h=p1tip.offsetHeight;
+  p1tip.style.left=Math.max(8,Math.min(x+14,innerWidth-w-8))+'px';
+  p1tip.style.top=Math.max(8,Math.min(y+14,innerHeight-h-8))+'px';
+}
+function hideP1Tip(){p1tip.style.display='none'}
+function drawP1(v){
+  const machines=(v.accounts||[]).flatMap(a=>(a.machines||[]).map(m=>({account:a,machine:m})));
+  p1grid.innerHTML=''; p1Cells=[]; let signed=0, opportunities=0;
+  machines.forEach(({account,machine})=>{
+    const count=Math.max(0,Math.min(7,Number(machine.signed_7)||0)); signed+=count; opportunities+=7;
+    const cell=document.createElement('div'); const rate=count/7; cell.className='p1-cell';
+    cell.dataset.level=rate===0?'0':rate<.5?'1':rate<1?'2':'3';
+    const wallet=account.wallet||'';
+    Object.assign(cell.dataset,{handle:account.handle||'Unnamed Validator',machine:machine.code||'—',wallet:wallet?wallet.slice(0,6)+'…'+wallet.slice(-4):'—',walletFull:wallet,country:machine.report?.country||'Unknown',infrastructure:machine.report?.infrastructure||'Unknown',signed:String(count),streak:String(account.streak??0),tdh:fmt(account.tdh)});
+    cell.setAttribute('tabindex','0');cell.setAttribute('role','img');
+    cell.setAttribute('aria-label',(account.handle||'Unnamed validator')+', machine '+(machine.code||'unknown')+', '+count+' of 7 signed days');
+    cell.addEventListener('mouseenter',e=>showP1Tip(cell,e));cell.addEventListener('mousemove',e=>showP1Tip(cell,e));cell.addEventListener('mouseleave',hideP1Tip);
+    cell.addEventListener('focus',()=>showP1Tip(cell));cell.addEventListener('blur',hideP1Tip);
+    p1grid.appendChild(cell);
+    p1Cells.push(cell);
+  });
+  $('p1machines').textContent=machines.length+' MACHINES';
+  applyP1Search();
+  $('p1rate').textContent=opportunities?Math.round(signed/opportunities*100)+'% AVG':'—';
+}
+let p1ExpandTimer=null;
+function expandP1(){if(p1.dataset.closeLocked==='1')return;clearTimeout(p1ExpandTimer);p1.classList.add('is-expanded')}
+function scheduleP1Collapse(){clearTimeout(p1ExpandTimer);p1ExpandTimer=setTimeout(()=>{p1.classList.remove('is-expanded');hideP1Tip();unlockClosedPanel(p1)},180)}
+p1.addEventListener('mouseenter',expandP1);
+p1.addEventListener('mouseleave',scheduleP1Collapse);
+p1.addEventListener('focusin',expandP1);
+p1.addEventListener('focusout',scheduleP1Collapse);
+bindPopupClose(p1);
+const p1Search=$('p1search');
+p1Search.addEventListener('input',()=>{hideP1Tip();applyP1Search();});
+p1Search.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    e.preventDefault();
+    const matches=applyP1Search();
+    if(matches.length)focusP1SearchResult(matches[0]);
+  }
+  if(e.key==='Escape'){
+    p1Search.value='';
+    hideP1Tip();
+    applyP1Search();
+  }
+});
+
+// P2: chain status panel, populated only from the verified chain.json fields.
+const p2=$('p2');
+let p2ExpandTimer=null;
+function setP2Text(id,value){const el=$(id);if(el)el.textContent=value;}
+let p2LatestBlockTimestamp=null;
+function updateP2(c,blocks,blockdays,validators){
+  const hasData=!!(blocks?.totals?.length && blockdays?.totals?.length);
+  const recent=(blocks?.totals||[]).map(Number);
+  const historical=(blockdays?.totals||[]).map(Number);
+  const sum7=recent.reduce((a,b)=>a+(Number.isFinite(b)?b:0),0);
+  const avg7=recent.length?sum7/recent.length:null;
+  const slotMs=Number(c?.slot_ms);
+  const epochSlots=Number(c?.epoch_slots);
+  const fmtInt=n=>Number.isFinite(Number(n))?new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Number(n)):'—';
+  setP2Text('p2avg',avg7===null?'—':fmtInt(avg7));
+  setP2Text('p2avgLarge',avg7===null?'—':fmtInt(avg7));
+  setP2Text('p2total7',hasData?fmtInt(sum7):'—');
+  setP2Text('p2slot',slotMs>0?(slotMs/1000)+'s':'—');
+  setP2Text('p2slotLarge',slotMs>0?(slotMs/1000)+'s':'—');
+  setP2Text('p2epoch',epochSlots>0?fmtInt(epochSlots):'—');
+  setP2Text('p2trend',recent.length?recent.slice(-3).map(fmtInt).join(' / '):'—');
+  const status=$('p2live');
+  status.textContent=hasData?'● LIVE BLOCK DATA':'● BLOCK DATA UNAVAILABLE';
+  status.className='p2-status'+(!hasData?' bad':'');
+  const chart=$('p2chart');
+  if(chart){
+    chart.innerHTML='';
+    const max=Math.max(1,...historical.filter(Number.isFinite));
+    const days=blockdays?.days||[];
+    historical.forEach((value,i)=>{
+      const wrap=document.createElement('div');wrap.className='p2-bar-wrap';
+      const bar=document.createElement('div');bar.className='p2-bar';
+      const v=Number(value)||0;bar.style.height=(v/max*100)+'%';
+      const dayValue=Number(days[i]);
+       const dateLabel=Number.isFinite(dayValue)
+         ?new Date(dayValue*86400000).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric',timeZone:'UTC'})
+         :'DATE UNAVAILABLE';
+       bar.title=`${dateLabel}: ${fmtInt(v)} blocks`;
+      const label=document.createElement('span');label.className='p2-bar-label';
+      label.textContent=(i%4===0||i===historical.length-1)?String(days[i]??''):'';
+      wrap.append(bar,label);chart.appendChild(wrap);
+    });
+  }
+  const note=$('p2chartnote');
+  if(note)note.textContent=blockdays?.first_day!=null?`28 DAILY TOTALS · DAY ${blockdays.first_day} TO ${blockdays.day}`:'28-DAY BLOCK PRODUCTION HISTORY';
+  const producerList=$('p2producers');
+  if(producerList){
+    producerList.innerHTML='';
+    const accountMap=new Map((validators?.accounts||[]).map(a=>[String(a.wallet||'').toLowerCase(),a]));
+    const ranked=(blocks?.accounts||[]).map(a=>({
+      wallet:a.wallet||'',count:(a.counts||[]).reduce((s,n)=>s+(Number(n)||0),0),
+      handle:accountMap.get(String(a.wallet||'').toLowerCase())?.handle||''
+    })).sort((a,b)=>b.count-a.count).slice(0,5);
+    ranked.forEach((a,i)=>{
+      const card=document.createElement('div');card.className='p2-producer';
+      const title=document.createElement('strong');title.textContent=a.handle||((a.wallet||'').slice(0,6)+'…'+(a.wallet||'').slice(-4));
+      const detail=document.createElement('span');detail.textContent=`${fmtInt(a.count)} blocks · #${i+1}`;
+      card.append(title,detail);producerList.appendChild(card);
+    });
+    if(!ranked.length)producerList.textContent='PRODUCER DATA UNAVAILABLE';
+  }
+  const recentList=$('p2recentblocks');
+  if(recentList){
+    recentList.innerHTML='';
+    const accountMap=new Map((validators?.accounts||[]).map(a=>[String(a.wallet||'').toLowerCase(),a]));
+    const recent=[];
+    (blocks?.accounts||[]).forEach(a=>{
+      (a.today_unix||[]).forEach(ts=>{
+        const time=Number(ts);
+        if(Number.isFinite(time))recent.push({wallet:a.wallet||'',time});
+      });
+    });
+    recent.sort((a,b)=>b.time-a.time);
+    const latestTimestamp=recent.length?recent[0].time:null;
+    const hasNewLatest=p2LatestBlockTimestamp!==null&&latestTimestamp!==null&&latestTimestamp>p2LatestBlockTimestamp;
+    recent.slice(0,10).forEach((block,i)=>{
+      const account=accountMap.get(String(block.wallet).toLowerCase());
+      const handle=account?.handle||((block.wallet||'').slice(0,6)+'…'+(block.wallet||'').slice(-4))||'UNKNOWN';
+      const row=document.createElement('div');
+      row.className='p2-recent-row'+(i===0?' latest':'')+(i===0&&hasNewLatest?' entering':'');
+      const rank=document.createElement('span');rank.className='p2-recent-rank';rank.textContent=String(i+1).padStart(2,'0');
+      const who=document.createElement('strong');who.className='p2-recent-who';who.textContent=handle;
+      who.title=block.wallet||'';
+      if(i===0){const tag=document.createElement('span');tag.className='p2-recent-new';tag.textContent=hasNewLatest?'NEW':'LATEST';who.appendChild(tag);}
+      const when=document.createElement('span');when.className='p2-recent-time';when.textContent=new Date(block.time*1000).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+      row.append(rank,who,when);recentList.appendChild(row);
+    });
+    if(!recent.length)recentList.textContent='RECENT BLOCK DATA UNAVAILABLE';
+    if(latestTimestamp!==null)p2LatestBlockTimestamp=latestTimestamp;
+  }
+  setP2Text('p2updated',blocks?.generated_unix?'UPDATED '+new Date(blocks.generated_unix*1000).toLocaleTimeString():'WAITING FOR BLOCK DATA');
+}
+function expandP2(){if(p2.dataset.closeLocked==='1')return;clearTimeout(p2ExpandTimer);p2.classList.add('is-expanded');}
+function scheduleP2Collapse(){clearTimeout(p2ExpandTimer);p2ExpandTimer=setTimeout(()=>{p2.classList.remove('is-expanded');unlockClosedPanel(p2)},180);}
+p2.addEventListener('mouseenter',expandP2);
+p2.addEventListener('mouseleave',scheduleP2Collapse);
+p2.addEventListener('focusin',expandP2);
+p2.addEventListener('focusout',scheduleP2Collapse);
+bindPopupClose(p2);
+
+// G2: compact world map in the bunker; expanded view becomes a concentric TDH-ranked network.
+const g2=$('g2'), worldSvg=$('worldmap'), countryLayer=$('countries'), nodeLayer=$('nodes'), unknownLayer=$('unknownNodes'), guideLayer=$('radialGuides'), tip=$('tip');
+const geoUrl='https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson';
+let geoReady=false, geoFeatures=[], lastValidators=null, expandTimer=null;
+const projection={x:lon=>((lon+180)/360)*960, y:lat=>((90-lat)/180)*420};
+function ringPath(coords){return coords.map((pt,i)=>`${i?'L':'M'}${projection.x(pt[0]).toFixed(1)},${projection.y(pt[1]).toFixed(1)}`).join(' ')+'Z';}
+function geometryPath(geometry){if(!geometry)return '';const polys=geometry.type==='Polygon'?[geometry.coordinates]:geometry.coordinates;return polys.map(poly=>poly.map(ringPath).join(' ')).join(' ');}
+async function loadWorld(){if(geoReady)return;const r=await fetch(geoUrl,{cache:'force-cache'});if(!r.ok)throw Error('World map HTTP '+r.status);const data=await r.json();geoFeatures=data.features||[];countryLayer.innerHTML='';for(const f of geoFeatures){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',geometryPath(f.geometry));path.setAttribute('class','country');path.setAttribute('fill-rule','evenodd');countryLayer.appendChild(path);}geoReady=true;}
+function esc(s){return String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const shortWallet=w=>{const x=String(w||'');return x.length>12?x.slice(0,6)+'...'+x.slice(-4):(x||'—')};
+// Track first appearance in this browser. The first load is a baseline;
+// only accounts first observed on later refreshes are marked NEW for seven days.
+const FIRST_SEEN_KEY='freedom-g2-validator-first-seen-v2';
+const FIRST_SEEN_INIT_KEY='freedom-g2-validator-first-seen-initialized-v2';
+const NEW_WINDOW_MS=7*24*60*60*1000;
+let firstSeenStore={};
+try{firstSeenStore=JSON.parse(localStorage.getItem(FIRST_SEEN_KEY)||'{}')||{};}catch(_){firstSeenStore={};}
+function validatorKey(account){return String(account.wallet||account.handle||'').trim().toLowerCase();}
+function markNewValidators(accounts){
+  const now=Date.now();let initialized=false;
+  try{initialized=localStorage.getItem(FIRST_SEEN_INIT_KEY)==='1';}catch(_){}
+  if(!initialized){
+    // Existing accounts are recorded as baseline and never labelled new.
+    for(const account of accounts){const key=validatorKey(account);if(key&&!firstSeenStore[key])firstSeenStore[key]=0;}
+    try{localStorage.setItem(FIRST_SEEN_INIT_KEY,'1');}catch(_){}
+  }else{
+    for(const account of accounts){const key=validatorKey(account);if(key&&!Object.prototype.hasOwnProperty.call(firstSeenStore,key))firstSeenStore[key]=now;}
+  }
+  try{localStorage.setItem(FIRST_SEEN_KEY,JSON.stringify(firstSeenStore));}catch(_){}
+  return accounts.map(account=>{const seen=firstSeenStore[validatorKey(account)];return {...account,__firstSeen:seen,__isNew:Number(seen)>0&&(now-Number(seen)<=NEW_WINDOW_MS)};});
+}
+function showNodeTip(e,row){const a=row.account;tip.innerHTML=`<b>${esc(a.handle||'Unnamed Validator')}</b>${row.isNew?'<br><span style="color:#baffd4;letter-spacing:.08em">◎ NEW VALIDATOR</span>':''}<br>Wallet: ${esc(shortWallet(a.wallet))}<br>TDH: ${fmt(a.tdh)}<br>Machines: ${fmt((a.machines||[]).length)}<br>Rank: #${row.rank}`;tip.style.display='block';const pad=14,w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+pad,y=e.clientY+pad;if(x+w>innerWidth-8)x=e.clientX-w-pad;if(y+h>innerHeight-8)y=e.clientY-h-pad;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';}
+function attachNodeEvents(circle,row){circle.addEventListener('mouseenter',e=>showNodeTip(e,row));circle.addEventListener('mousemove',e=>showNodeTip(e,row));circle.addEventListener('mouseleave',()=>tip.style.display='none');circle.setAttribute('tabindex','0');circle.setAttribute('role','img');circle.setAttribute('aria-label',`${row.account.handle||'Unnamed Validator'}, TDH ${fmt(row.account.tdh)}, rank ${row.rank}`);circle.addEventListener('focus',()=>showNodeTip({clientX:innerWidth/2,clientY:innerHeight/2},row));circle.addEventListener('blur',()=>tip.style.display='none');}
+let renderedRows=[];
+function applyValidatorSearch(){
+  const input=$('validatorSearch');if(!input)return;const q=input.value.trim().toLowerCase();let matches=[];
+  for(const row of renderedRows){const h=String(row.account.handle||'').toLowerCase(),w=String(row.account.wallet||'').toLowerCase();const hit=!q||h.includes(q)||w.includes(q);row.circle.classList.toggle('search-dim',!!q&&!hit);row.circle.classList.toggle('search-match',!!q&&hit);if(hit&&q)matches.push(row);}
+  $('searchStatus').textContent=q?(matches.length?`${matches.length} MATCH${matches.length===1?'':'ES'}`:'NO MATCH'):`${renderedRows.length} ACCOUNTS`;
+  return matches;
+}
+function focusSearchResult(row){
+  if(!row)return;nodeLayer.querySelectorAll('.search-focus-ring').forEach(n=>n.remove());
+  const ring=document.createElementNS('http://www.w3.org/2000/svg','circle');ring.setAttribute('cx',row.localX);ring.setAttribute('cy',row.localY);ring.setAttribute('r',row.size+7);ring.setAttribute('class','search-focus-ring');row.group.appendChild(ring);
+  const rect=worldSvg.getBoundingClientRect();const vb=worldSvg.viewBox.baseVal;const x=rect.left+(row.x/vb.width)*rect.width,y=rect.top+(row.y/vb.height)*rect.height;showNodeTip({clientX:x,clientY:y},row);
+}
+function drawNodes(v){lastValidators=v;nodeLayer.innerHTML='';unknownLayer.innerHTML='';guideLayer.innerHTML='';
+  const seenAccounts=markNewValidators(v.accounts||[]);
+  const accounts=[...seenAccounts].map(account=>({account,tdh:Math.max(0,Number(account.tdh??account.weight)||0),isNew:!!account.__isNew})).sort((a,b)=>b.tdh-a.tdh||String(a.account.handle||a.account.wallet||'').localeCompare(String(b.account.handle||b.account.wallet||'')));
+  const total=accounts.length,maxTDH=Math.max(1,...accounts.map(x=>x.tdh)),minLog=Math.log1p(Math.min(...accounts.map(x=>x.tdh))),maxLog=Math.log1p(maxTDH);
+  // Ten evenly spaced concentric rings. Ring capacity is based on circumference,
+  // keeping a minimum gap between nodes and preventing the crowded central spiral.
+  const cx=500,cy=250,ringRadii=[32,50,68,86,104,122,140,158,176,194,212],minGap=20;
+  const capacities=ringRadii.map(r=>Math.max(8,Math.floor((2*Math.PI*r)/minGap)));
+  let ringIndex=0,withinRing=0;
+  const ringGroups=[];
+  ringRadii.forEach((r,i)=>{
+    const guide=document.createElementNS('http://www.w3.org/2000/svg','circle');guide.setAttribute('cx',cx);guide.setAttribute('cy',cy);guide.setAttribute('r',r);guide.setAttribute('class','radial-guide');guideLayer.appendChild(guide);
+    // Keep the translation to the SVG centre on an outer wrapper.
+    // Rotate only the inner group around its local origin (0,0).
+    // This prevents SVG animation from replacing the translation and
+    // sending every orbit to the upper-left corner.
+    const wrapper=document.createElementNS('http://www.w3.org/2000/svg','g');
+    wrapper.setAttribute('class','orbit-group');
+    wrapper.setAttribute('transform',`translate(${cx} ${cy})`);
+    const group=document.createElementNS('http://www.w3.org/2000/svg','g');
+    group.setAttribute('class','orbit-motion');
+    const anim=document.createElementNS('http://www.w3.org/2000/svg','animateTransform');
+    anim.setAttribute('attributeName','transform');
+    anim.setAttribute('attributeType','XML');
+    anim.setAttribute('type','rotate');
+    const direction=i%2===0?1:-1;const duration= i<3 ? 100 : 145;
+    anim.setAttribute('from','0 0 0');
+    anim.setAttribute('to',`${direction*360} 0 0`);
+    anim.setAttribute('dur',`${duration+i*9}s`);
+    anim.setAttribute('repeatCount','indefinite');
+    group.appendChild(anim);
+    wrapper.appendChild(group);
+    nodeLayer.appendChild(wrapper);
+    ringGroups.push(group);
+  });
+  const core=document.createElementNS('http://www.w3.org/2000/svg','circle');core.setAttribute('cx',cx);core.setAttribute('cy',cy);core.setAttribute('r',10);core.setAttribute('fill','rgba(115,255,176,.10)');core.setAttribute('stroke','rgba(115,255,176,.55)');guideLayer.appendChild(core);
+  renderedRows=[];
+  accounts.forEach((row,i)=>{
+    row.rank=i+1;
+    while(ringIndex<ringRadii.length-1&&withinRing>=capacities[ringIndex]){ringIndex++;withinRing=0;}
+    const cap=capacities[ringIndex],radius=ringRadii[ringIndex];
+    const angle=(withinRing/cap)*Math.PI*2+(ringIndex%2)*0.12;const localX=Math.cos(angle)*radius,localY=Math.sin(angle)*radius;withinRing++;
+    const norm=maxLog===minLog?1:(Math.log1p(row.tdh)-minLog)/(maxLog-minLog);
+    const size=2.3+Math.pow(Math.max(0,norm),1.75)*8.2;
+    row.localX=localX;row.localY=localY;row.x=cx+localX;row.y=cy+localY;row.size=size;row.group=ringGroups[ringIndex];
+    if(row.isNew){const halo=document.createElementNS('http://www.w3.org/2000/svg','circle');halo.setAttribute('cx',localX);halo.setAttribute('cy',localY);halo.setAttribute('r',size+4);halo.setAttribute('class','new-validator-halo');row.group.appendChild(halo);const ring=document.createElementNS('http://www.w3.org/2000/svg','circle');ring.setAttribute('cx',localX);ring.setAttribute('cy',localY);ring.setAttribute('r',size+2);ring.setAttribute('class','new-validator-ring');row.group.appendChild(ring);}
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',localX.toFixed(2));c.setAttribute('cy',localY.toFixed(2));c.setAttribute('r',size.toFixed(2));c.setAttribute('class','dot');attachNodeEvents(c,row);row.circle=c;row.group.appendChild(c);renderedRows.push(row);
+  });
+  $('mapcount').textContent=`${fmt(total)} VALIDATORS · ${fmt(v.accounts?.reduce((s,a)=>s+(a.machines||[]).length,0)||0)} MACHINES`;
+  $('mapupdated').textContent='NODE SIZE & RADIAL RANK: TDH · DOUBLE RING: NEW (7D)';
+  applyValidatorSearch();
+}
+const searchInput=$('validatorSearch');
+searchInput.addEventListener('input',()=>{tip.style.display='none';applyValidatorSearch();});
+searchInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const matches=applyValidatorSearch();if(matches&&matches.length)focusSearchResult(matches[0]);}});
+g2.addEventListener('mouseenter',()=>{if(g2.dataset.closeLocked==='1')return;clearTimeout(expandTimer);g2.classList.add('is-expanded');nodeLayer.querySelectorAll('animateTransform').forEach(a=>{if(a.beginElement)a.beginElement();});});
+g2.addEventListener('mouseleave',()=>{expandTimer=setTimeout(()=>{g2.classList.remove('is-expanded');tip.style.display='none';unlockClosedPanel(g2);},180);});
+bindPopupClose(g2);
+// P5: live validator ranking by account TDH, using the same validators.json as G2.
+const p5=$('p5');
+let p5ExpandTimer=null,p5Accounts=[];
+const p5Fmt=n=>Number.isFinite(Number(n))?new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Number(n)):'—';
+const p5ShortWallet=w=>{const x=String(w||'');return x.length>14?x.slice(0,8)+'…'+x.slice(-5):(x||'—')};
+function renderP5(accounts){
+  p5Accounts=(accounts||[]).slice().sort((a,b)=>(Number(b.tdh)||0)-(Number(a.tdh)||0));
+  const compact=$('p5compact');compact.innerHTML='';
+  p5Accounts.slice(0,10).forEach((a,i)=>{
+    const row=document.createElement('div');row.className='p5-compact-row';
+    const rank=document.createElement('span');rank.className='p5-rank';rank.textContent=String(i+1).padStart(2,'0');
+    const handleText=a.handle||p5ShortWallet(a.wallet);
+    const handle=document.createElement(a.handle?'a':'strong');
+    handle.className='p5-handle';
+    handle.textContent=handleText;
+    if(a.handle){handle.href='https://6529.io/'+encodeURIComponent(a.handle);handle.target='_blank';handle.rel='noopener noreferrer';handle.title='Open '+a.handle+' profile on 6529.io';}
+    const tdh=document.createElement('span');tdh.className='p5-tdh';tdh.textContent=p5Fmt(a.tdh);
+    row.append(rank,handle,tdh);compact.appendChild(row);
+  });
+  $('p5compactcount').textContent=p5Fmt(p5Accounts.length)+' ACCOUNTS';
+  drawP5Rows();
+}
+function drawP5Rows(){
+  const q=($('p5search')?.value||'').trim().toLowerCase();
+  const matches=p5Accounts.filter(a=>String(a.handle||'').toLowerCase().includes(q)||String(a.wallet||'').toLowerCase().includes(q));
+  const body=$('p5rows');body.innerHTML='';
+  matches.forEach(a=>{
+    const rank=p5Accounts.indexOf(a)+1;
+    const tr=document.createElement('tr');
+    const values=[rank,a.handle||'UNNAMED',p5Fmt(a.tdh),(a.machines||[]).length,p5ShortWallet(a.wallet)];
+    values.forEach((value,i)=>{
+      const td=document.createElement('td');
+      if(i===1 && a.handle){
+        const link=document.createElement('a');
+        link.href='https://6529.io/'+encodeURIComponent(a.handle);
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        link.textContent=String(value);
+        link.title='Open '+a.handle+' profile on 6529.io';
+        link.className='p5-profile-link';
+        td.appendChild(link);
+      }else{
+        td.textContent=String(value);
+      }
+      if(i===0)td.className='p5-rank';
+      if(i===2||i===3)td.className='p5-num';
+      if(i===4){td.className='p5-wallet';td.title=a.wallet||'';}
+      if(i===1)td.title=a.handle||'Unnamed validator';
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  if(!matches.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.className='p5-empty';td.textContent=q?'NO MATCHING VALIDATORS':'NO VALIDATOR DATA';tr.appendChild(td);body.appendChild(tr);}
+  $('p5count').textContent=q?`${matches.length} MATCHES · ${p5Accounts.length} TOTAL`:`${p5Accounts.length} VALIDATORS · ALL SHOWN`;
+  // Show every validator in the expanded ranking; search filters the full dataset.
+}
+function expandP5(){if(p5.dataset.closeLocked==='1')return;clearTimeout(p5ExpandTimer);p5.classList.add('is-expanded');}
+function scheduleP5Collapse(){clearTimeout(p5ExpandTimer);p5ExpandTimer=setTimeout(()=>{p5.classList.remove('is-expanded');unlockClosedPanel(p5)},180);}
+p5.addEventListener('mouseenter',expandP5);
+p5.addEventListener('mouseleave',scheduleP5Collapse);
+p5.addEventListener('focusin',expandP5);
+p5.addEventListener('focusout',scheduleP5Collapse);
+bindPopupClose(p5);
+$('p5search').addEventListener('input',drawP5Rows);
+
+
+// P3: declared machine geography, all countries and interactive continent map.
+const p3=$('p3');let p3ExpandTimer=null,p3Data=null;
+const p3Norm=v=>String(v||'').trim()||'Unknown';
+function p3Rank(map){return [...map.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));}
+function p3RenderList(id,rows,total,limit=10){
+ const el=$(id);el.innerHTML='';
+ if(!rows.length){el.textContent='NO DATA AVAILABLE';return;}
+ rows.slice(0,limit).forEach(([name,count])=>{
+  const wrap=document.createElement('div'),row=document.createElement('div');row.className='p3-row';
+  const label=document.createElement('span');label.textContent=name;
+  const value=document.createElement('strong');value.textContent=count+' · '+(total?Math.round(count/total*100):0)+'%';
+  const track=document.createElement('div');track.className='p3-row-track';
+  const fill=document.createElement('div');fill.className='p3-row-fill';fill.style.width=(total?Math.max(0,Math.min(100,count/total*100)):0)+'%';
+  track.appendChild(fill);row.append(label,value);wrap.append(row,track);el.appendChild(wrap);
+ });
+}
+function p3Key(v){
+ return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  .replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+}
+let p3GeoIndex=new Map(),p3FeatureRows=[];
+const p3CountryAliases={
+ 'UK':'GBR','GREAT BRITAIN':'GBR','BRITAIN':'GBR','UNITED KINGDOM':'GBR',
+ 'USA':'USA','US':'USA','UNITED STATES':'USA','UNITED STATES OF AMERICA':'USA',
+ 'UAE':'ARE','RUSSIA':'RUS','SOUTH KOREA':'KOR','NORTH KOREA':'PRK',
+ 'IRAN':'IRN','VIETNAM':'VNM','LAOS':'LAO','SYRIA':'SYR','BOLIVIA':'BOL',
+ 'VENEZUELA':'VEN','TANZANIA':'TZA','MOLDOVA':'MDA','BRUNEI':'BRN',
+ 'IVORY COAST':'CIV','CZECH REPUBLIC':'CZE','CAPE VERDE':'CPV',
+ 'SWAZILAND':'SWZ','MACEDONIA':'MKD'
+};
+function p3BuildGeoIndex(){
+ p3GeoIndex=new Map();p3FeatureRows=[];
+ (geoFeatures||[]).forEach(feature=>{
+  const props=feature.properties||{};
+  const continent=props.CONTINENT||props.continent||'Unknown';
+  const names=[props.ADMIN,props.NAME,props.NAME_EN,props.NAME_LONG,props.SOVEREIGNT,props.FORMAL_EN].filter(Boolean);
+  const entry={
+   feature,continent,
+   name:props.ADMIN||props.NAME||props.NAME_LONG||names[0]||'Unknown',
+   iso2:props.ISO_A2||props.ISO_A2_EH||'',
+   iso3:props.ISO_A3||props.ADM0_A3||props.BRK_A3||''
+  };
+  names.forEach(name=>p3GeoIndex.set(p3Key(name),entry));
+  [props.ISO_A2,props.ISO_A2_EH,props.ISO_A3,props.ADM0_A3,props.BRK_A3,props.SOV_A3].filter(v=>v&&v!=='-99').forEach(code=>p3GeoIndex.set(p3Key(code),entry));
+  p3FeatureRows.push(entry);
+ });
+ Object.entries(p3CountryAliases).forEach(([alias,code])=>{
+  const entry=p3GeoIndex.get(p3Key(code));
+  if(entry)p3GeoIndex.set(p3Key(alias),entry);
+ });
+}
+function p3GeoForCountry(country){return p3GeoIndex.get(p3Key(country))||null;}
+function p3CountryName(country){
+ const entry=p3GeoForCountry(country);
+ if(entry)return entry.name;
+ const raw=String(country||'').trim();
+ if(/^[A-Za-z]{2}$/.test(raw)){
+  try{return new Intl.DisplayNames(['en'],{type:'region'}).of(raw.toUpperCase())||raw;}catch(_){}
+ }
+ return raw||'Unknown';
+}
+function p3Esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function p3ShowContinentTip(event,continent,rows,total){
+ const tip=$('p3maptip');if(!tip)return;
+ const details=rows.length
+  ?rows.map(([name,count])=>`<div class="p3-tip-country"><span>${p3Esc(name)}</span><span>${count} · ${Math.round(count/Math.max(1,total)*100)}%</span></div>`).join('')
+  :'<div>NO DECLARED NODES IN THIS CONTINENT</div>';
+ tip.innerHTML=`<strong>${p3Esc(continent.toUpperCase())} · ${total} NODES</strong><div style="opacity:.72;margin-bottom:4px">COUNTRY BREAKDOWN · MACHINES</div>${details}`;
+ tip.style.display='block';
+ const bounds=$('p3worldmap').parentElement.getBoundingClientRect();
+ const x=event.clientX-bounds.left+12,y=event.clientY-bounds.top+12,w=tip.offsetWidth,h=tip.offsetHeight;
+ tip.style.left=Math.max(5,Math.min(x,bounds.width-w-5))+'px';
+ tip.style.top=Math.max(5,Math.min(y,bounds.height-h-5))+'px';
+}
+function p3ShowUnknownTip(event){
+ const tip=$('p3maptip');if(!tip||!p3Data)return;
+ const total=p3Data.machineCount||0,unknown=p3Data.unknownCountryMachines||0;
+ const share=total?Math.round(unknown/total*100):0;
+ const providers=p3Data.unknownProviderRows||[];
+ const providerHtml=providers.length
+  ?providers.map(([name,count])=>`<div class="p3-tip-country"><span>${p3Esc(name)}</span><span>${count}</span></div>`).join('')
+  :'<div>NO PROVIDER DATA</div>';
+ tip.innerHTML=`<strong>UNKNOWN LOCATIONS · ${unknown} NODES</strong><div style="opacity:.72;margin-bottom:4px">${share}% OF ALL MACHINES · NO COUNTRY DECLARED</div><div style="opacity:.72;margin:5px 0 3px">INFRASTRUCTURE PROVIDERS</div>${providerHtml}`;
+ tip.style.display='block';
+ const bounds=$('p3worldmap').parentElement.getBoundingClientRect();
+ const x=event.clientX-bounds.left- tip.offsetWidth-12,y=event.clientY-bounds.top-tip.offsetHeight-12;
+ tip.style.left=Math.max(5,Math.min(x,bounds.width-tip.offsetWidth-5))+'px';
+ tip.style.top=Math.max(5,Math.min(y,bounds.height-tip.offsetHeight-5))+'px';
+}
+function p3BindUnknownBubble(){
+ const bubble=$('p3unknownBubble');if(!bubble||bubble.dataset.bound==='1')return;
+ bubble.dataset.bound='1';
+ bubble.addEventListener('pointerenter',p3ShowUnknownTip);
+ bubble.addEventListener('pointermove',p3ShowUnknownTip);
+ bubble.addEventListener('pointerleave',p3HideContinentTip);
+ bubble.addEventListener('focus',()=>{const r=bubble.getBoundingClientRect();p3ShowUnknownTip({clientX:r.left+r.width/2,clientY:r.top+r.height/2});});
+ bubble.addEventListener('blur',p3HideContinentTip);
+}
+function p3HideContinentTip(){const tip=$('p3maptip');if(tip)tip.style.display='none';}
+function p3RenderWorldMap(){
+ const layer=$('p3countriesmap');if(!layer||!geoReady||!p3Data)return;
+ p3BuildGeoIndex();
+
+ const continentRows=new Map(),featureCounts=new Map(),displayCountryCounts=new Map();
+ let mappedMachines=0;
+ p3Data.countryRows.forEach(([rawCountry,count])=>{
+  const entry=p3GeoForCountry(rawCountry);
+  const displayName=entry?entry.name:p3CountryName(rawCountry);
+  displayCountryCounts.set(displayName,(displayCountryCounts.get(displayName)||0)+count);
+  if(!entry)return;
+  mappedMachines+=count;
+  if(!continentRows.has(entry.continent))continentRows.set(entry.continent,new Map());
+  const rows=continentRows.get(entry.continent);
+  rows.set(entry.name,(rows.get(entry.name)||0)+count);
+  featureCounts.set(entry.feature,(featureCounts.get(entry.feature)||0)+count);
+ });
+
+ // Re-render the complete country list with canonical, unabbreviated country names.
+ const allCountryRows=p3Rank(displayCountryCounts);
+ const allKnownMachines=p3Data.countryRows.reduce((sum,row)=>sum+row[1],0);
+ p3RenderList('p3countryList',allCountryRows,allKnownMachines,Infinity);
+
+ const continentTotals=new Map();
+ continentRows.forEach((rows,name)=>continentTotals.set(name,[...rows.values()].reduce((sum,n)=>sum+n,0)));
+ const maxCountry=Math.max(1,...featureCounts.values());
+ layer.innerHTML='';
+
+ // One SVG group per continent: hovering any country highlights every country in that continent.
+ const continentGroups=new Map();
+ p3FeatureRows.forEach(entry=>{
+  if(!continentGroups.has(entry.continent)){
+   const group=document.createElementNS('http://www.w3.org/2000/svg','g');
+   group.setAttribute('class','p3-continent-group');
+   group.setAttribute('data-continent',entry.continent);
+   continentGroups.set(entry.continent,group);
+  }
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d',geometryPath(entry.feature.geometry));
+  path.setAttribute('class','p3-country-shape');
+  path.setAttribute('fill-rule','evenodd');
+  const count=featureCounts.get(entry.feature)||0;
+  if(count>0){
+   const intensity=Math.log1p(count)/Math.log1p(maxCountry);
+   path.classList.add('has-nodes');
+   path.setAttribute('fill-opacity',(0.16+intensity*0.52).toFixed(3));
+  }else path.setAttribute('fill-opacity','.055');
+  path.setAttribute('aria-label',entry.name);
+  continentGroups.get(entry.continent).appendChild(path);
+ });
+
+ continentGroups.forEach((group,continent)=>{
+  const rows=p3Rank(continentRows.get(continent)||new Map());
+  const total=continentTotals.get(continent)||0;
+  group.setAttribute('tabindex','0');
+  group.setAttribute('aria-label',`${continent}: ${total} nodes`);
+  const show=e=>{
+   group.classList.add('is-active');
+   p3ShowContinentTip(e,continent,rows,total);
+  };
+  const hide=()=>{
+   group.classList.remove('is-active');
+   p3HideContinentTip();
+  };
+  group.addEventListener('pointerenter',show);
+  group.addEventListener('pointermove',e=>p3ShowContinentTip(e,continent,rows,total));
+  group.addEventListener('pointerleave',hide);
+  group.addEventListener('focus',()=>{
+   group.classList.add('is-active');
+   const r=group.getBoundingClientRect();
+   p3ShowContinentTip({clientX:r.left+r.width/2,clientY:r.top+r.height/2},continent,rows,total);
+  });
+  group.addEventListener('blur',hide);
+  layer.appendChild(group);
+ });
+}
+function drawP3(v){
+ const machines=(v.accounts||[]).flatMap(a=>(a.machines||[]).map(m=>({account:a,machine:m})));
+ const countries=new Map(),providers=new Map(),unknownProviders=new Map();
+ let knownCountry=0,knownProvider=0,unknownCountryMachines=0;
+ machines.forEach(({machine})=>{
+  const report=machine.report||{},country=p3Norm(report.country),provider=p3Norm(report.infrastructure);
+  countries.set(country,(countries.get(country)||0)+1);
+  providers.set(provider,(providers.get(provider)||0)+1);
+  if(country!=='Unknown')knownCountry++;
+  else{
+   unknownCountryMachines++;
+   if(provider!=='Unknown')unknownProviders.set(provider,(unknownProviders.get(provider)||0)+1);
+  }
+  if(provider!=='Unknown')knownProvider++;
+ });
+ const countryRows=p3Rank(countries).filter(([name])=>name!=='Unknown');
+ const providerRows=p3Rank(providers).filter(([name])=>name!=='Unknown');
+ const unknownProviderRows=p3Rank(unknownProviders);
+ const unknown=machines.length-knownCountry;
+ p3Data={countryRows,providerRows,unknownProviderRows,machineCount:machines.length,unknownCountryMachines:unknown};
+ $('p3countries').textContent=countryRows.length;
+ $('p3providers').textContent=providerRows.length;
+ $('p3declared').textContent=knownCountry+'/'+machines.length;
+ $('p3unknown').textContent=unknown;
+ $('p3dCountries').textContent=countryRows.length;
+ $('p3dProviders').textContent=providerRows.length;
+ $('p3dDeclared').textContent=knownCountry;
+ $('p3dUnknown').textContent=unknown;
+ p3RenderList('p3countryList',countryRows.map(([name,count])=>[p3CountryName(name),count]),knownCountry,Infinity);
+ p3RenderList('p3providerList',providerRows,knownProvider,10);
+ $('p3footnote').textContent=`${knownProvider} machines with declared provider · ${machines.length-knownProvider} unknown`;
+ $('p3updated').textContent='UPDATED '+new Date().toLocaleTimeString();
+ const bubble=$('p3unknownBubble');
+ if(bubble){
+  $('p3unknownBubbleCount').textContent=unknown.toLocaleString();
+  const share=machines.length?unknown/machines.length*100:0;
+  const bubbleSize=Math.max(50,Math.min(86,48+share*.55));
+  bubble.style.width=bubbleSize+'px';
+  bubble.style.height=bubbleSize+'px';
+  bubble.style.display=unknown>0?'flex':'none';
+  bubble.setAttribute('aria-label',`${unknown} machines without a declared country, ${Math.round(share)} percent of all machines`);
+ }
+ p3BindUnknownBubble();
+ p3RenderWorldMap();
+}
+function expandP3(){if(p3.dataset.closeLocked==='1')return;clearTimeout(p3ExpandTimer);p3.classList.add('is-expanded');}
+function scheduleP3Collapse(){clearTimeout(p3ExpandTimer);p3ExpandTimer=setTimeout(()=>{p3.classList.remove('is-expanded');unlockClosedPanel(p3)},180);}
+p3.addEventListener('mouseenter',expandP3);p3.addEventListener('mouseleave',scheduleP3Collapse);p3.addEventListener('focusin',expandP3);p3.addEventListener('focusout',scheduleP3Collapse);
+bindPopupClose(p3);
+
+
+// P7: independent The Memes ecosystem statistics monitor.
+const p7=$('p7');
+let p7ExpandTimer=null;
+function expandP7(){if(p7.dataset.closeLocked==='1')return;clearTimeout(p7ExpandTimer);p7.classList.add('is-expanded');}
+function scheduleP7Collapse(){clearTimeout(p7ExpandTimer);p7ExpandTimer=setTimeout(()=>{p7.classList.remove('is-expanded');unlockClosedPanel(p7);},180);}
+p7.addEventListener('mouseenter',expandP7);
+p7.addEventListener('mouseleave',scheduleP7Collapse);
+p7.addEventListener('focusin',expandP7);
+p7.addEventListener('focusout',scheduleP7Collapse);
+bindPopupClose(p7);
+
+async function refresh(){
+  $('updated').textContent='FETCHING…';
+  $('updated').classList.remove('error');
+  try {
+    // Validator data is the primary source for G1 and G2.
+    const v=await get('validators');
+    drawP1(v);
+    renderP5(v.accounts||[]);
+    drawP3(v);
+    const accounts=v.accounts||[];
+    const machinesList=accounts.flatMap(a=>a.machines||[]);
+    const machines=machinesList.length;
+    const tdh=accounts.reduce((sum,a)=>sum+(Number(a.tdh)||0),0);
+    const signedDays=machinesList.reduce((sum,m)=>sum+Math.max(0,Math.min(7,Number(m.signed_7)||0)),0);
+    const possibleDays=machines*7;
+    const signingRate=possibleDays?100*signedDays/possibleDays:null;
+    $('accounts').textContent=fmt(accounts.length);
+    $('machines').textContent=fmt(machines);
+    $('signingRate').textContent=signingRate===null?'—':signingRate.toFixed(1)+'%';
+    $('tdh').textContent=fmt(tdh);
+
+    // Chain and network endpoints are optional: their failure must not hide valid validator data.
+    const [nResult,cResult,bResult,bdResult]=await Promise.allSettled([get('network'),get('chain'),get('blocks'),get('blockdays')]);
+    const n=nResult.status==='fulfilled'?nResult.value:null;
+    const c=cResult.status==='fulfilled'?cResult.value:null;
+    const b=bResult.status==='fulfilled'?bResult.value:null;
+    const bd=bdResult.status==='fulfilled'?bdResult.value:null;
+    updateP2(c,b,bd,v);
+    $('head').textContent=c?fmt(c.head?.height):'—';
+    $('finalized').textContent=c?fmt(c.finalized?.height):'—';
+    const networkDay=Number(n?.today??v.cycle_day);
+    $('cycle').textContent=Number.isFinite(networkDay)?new Intl.DateTimeFormat('en-US',{month:'2-digit',day:'2-digit',year:'2-digit',timeZone:'UTC'}).format(new Date(networkDay*86400000)).toUpperCase():'—';
+    $('state').textContent=c?(c.state||'UNKNOWN').toUpperCase():'—';
+    const generatedUnix=n?.generated_unix||c?.generated_unix;
+    $('generated').textContent=generatedUnix?'GENERATED '+new Date(generatedUnix*1000).toLocaleTimeString():'SOURCE: CASA NUA / GITHUB RAW';
+
+    try { await loadWorld(); drawNodes(v); p3RenderWorldMap(); }
+    catch(mapErr){ $('mapcount').textContent='MAP DATA UNAVAILABLE'; console.error('G2 map:',mapErr); }
+    const places=v.continents||{};
+    // The compact G2 layout no longer contains the legacy continentline element.
+    $('mapupdated').textContent='CYCLE '+v.cycle_day;
+
+    const missing=[];
+    if(nResult.status==='rejected') missing.push('NETWORK');
+    if(cResult.status==='rejected') missing.push('CHAIN');
+    $('updated').textContent=(missing.length?'PARTIAL · '+missing.join(' / ')+' UNAVAILABLE':'FETCH')+' '+new Date().toLocaleTimeString();
+    if(missing.length) $('updated').classList.add('error');
+  } catch(e) {
+    $('updated').textContent='VALIDATOR DATA ERROR';
+    $('updated').classList.add('error');
+    console.error('G1 refresh:',e);
+  }
+}
+refresh();setInterval(refresh,120000);
+</script></body></html>
